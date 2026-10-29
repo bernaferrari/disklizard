@@ -14,7 +14,14 @@ function dir(path: string, children: DiskScanNode[], own = 0): DiskScanNode {
   }
 }
 function file(path: string, size: number): DiskScanNode {
-  return { name: path.split("/").pop()!, path, size, isDir: false, ext: "", children: [] }
+  return {
+    name: path.split("/").pop()!,
+    path,
+    size,
+    isDir: false,
+    ext: "",
+    children: [],
+  }
 }
 
 describe("scan baseline", () => {
@@ -32,7 +39,9 @@ describe("scan baseline", () => {
       dir("/Users/a", [
         dir("/Users/a/app", [
           file("/Users/a/app/src.bin", 2 * GB),
-          dir("/Users/a/app/node_modules", [file("/Users/a/app/node_modules/x", 3 * GB)]),
+          dir("/Users/a/app/node_modules", [
+            file("/Users/a/app/node_modules/x", 3 * GB),
+          ]),
         ]),
       ]),
     ]),
@@ -40,8 +49,13 @@ describe("scan baseline", () => {
   ])
 
   it("reports the deepest explaining change, not every ancestor", () => {
-    const result = compareBaselines(captureBaseline(before, 1), captureBaseline(after, 2))
-    const paths = result.changes.map((change) => `${change.kind} ${change.path}`)
+    const result = compareBaselines(
+      captureBaseline(before, 1),
+      captureBaseline(after, 2)
+    )
+    const paths = result.changes.map(
+      (change) => `${change.kind} ${change.path}`
+    )
     expect(paths).toContain("added /Users/a/app/node_modules")
     expect(paths).toContain("removed /Users/a/old.iso")
     expect(paths).not.toContain("grew /Users/a/app")
@@ -50,6 +64,19 @@ describe("scan baseline", () => {
   })
 
   it("stays quiet when nothing meaningful changed", () => {
-    expect(compareBaselines(captureBaseline(before, 1), captureBaseline(before, 2)).changes).toEqual([])
+    expect(
+      compareBaselines(captureBaseline(before, 1), captureBaseline(before, 2))
+        .changes
+    ).toEqual([])
   })
+})
+
+it("does not report budget-omitted files as removed", () => {
+  const before = dir("/root", [file("/root/a", GB), file("/root/b", GB)])
+  const after = dir("/root", [file("/root/c", 2 * GB), ...before.children])
+  const result = compareBaselines(
+    captureBaseline(before, 1, { maxEntries: 3 }),
+    captureBaseline(after, 2, { maxEntries: 3 })
+  )
+  expect(result.changes.some((change) => change.kind === "removed")).toBe(false)
 })

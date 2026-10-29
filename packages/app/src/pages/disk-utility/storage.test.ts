@@ -591,7 +591,9 @@ describe("includeHiddenSpace", () => {
       children: [],
     })
     expect(removeScanSubtrees(project, [project], "windows")).toBeNull()
-    expect(removeScanSubtrees(project, [{ ...root, path: "C:\\Code" }], "windows")).toBeNull()
+    expect(
+      removeScanSubtrees(project, [{ ...root, path: "C:\\Code" }], "windows")
+    ).toBeNull()
     expect(
       removeScanSubtrees(
         project,
@@ -841,4 +843,19 @@ describe("includeHiddenSpace", () => {
     expect(result.removed).toEqual([open])
     expect(result.failed).toEqual([])
   })
+})
+
+it("preserves distinct POSIX filenames containing backslashes", () => {
+  const node = (path: string): DiskScanNode => ({
+    path,
+    name: path,
+    size: 1,
+    isDir: false,
+    children: [],
+    ext: "",
+  })
+  const literal = node(String.raw`/tmp/a\b`)
+  const nested = node("/tmp/a/b")
+  expect(uniqueDeletionRoots([literal, nested], "linux")).toHaveLength(2)
+  expect(withoutDeletedNodes([nested], [literal], "macos")).toEqual([nested])
 })

@@ -492,10 +492,10 @@ export function actionableReclaimSummary(
 /** Collapse nested selections so a parent and its child are never charged or removed twice. */
 export function uniqueDeletionRoots(
   nodes: readonly DiskScanNode[],
-  _os?: "macos" | "windows" | "linux"
+  os?: "macos" | "windows" | "linux"
 ): DiskScanNode[] {
   const key = (node: DiskScanNode) => {
-    return node.path.replace(/\\/g, "/").replace(/\/+$/, "")
+    return normalizedDiskPath(node.path, os)
   }
   const sorted = [...nodes].sort((a, b) => key(a).length - key(b).length)
   const roots: DiskScanNode[] = []
@@ -530,7 +530,7 @@ export function withoutDeletedNodes(
   os?: "macos" | "windows" | "linux"
 ): DiskScanNode[] {
   const key = (node: DiskScanNode) => {
-    return node.path.replace(/\\/g, "/").replace(/\/+$/, "")
+    return normalizedDiskPath(node.path, os)
   }
   const roots = uniqueDeletionRoots(deleted, os).map(key)
   return nodes.filter((node) => {

@@ -23,31 +23,24 @@ export function useScanBaseline(
   scanning: boolean
 ) {
   const [comparison, setComparison] = useState<BaselineComparison | null>(null)
-  const previous = useRef<{
-    session: string
-    rootPath: string
-    baseline: Promise<ScanBaseline | undefined>
-  } | null>(null)
+  const previous = useRef(new Map<string, Promise<ScanBaseline | undefined>>())
 
   useEffect(() => {
     if (!storage || !root || !sessionKey || scanning) return undefined
     let alive = true
     const key = baselineStorageKey(root.path)
-    if (
-      previous.current?.session !== sessionKey ||
-      previous.current.rootPath !== root.path
-    ) {
-      previous.current = {
-        session: sessionKey,
-        rootPath: root.path,
-        baseline: Promise.resolve(storage.getItem(key)).then(
+    const session = JSON.stringify([sessionKey, root.path])
+    if (!previous.current.has(session)) {
+      previous.current.set(
+        session,
+        Promise.resolve(storage.getItem(key)).then(
           decodeBaseline,
           () => undefined
-        ),
-      }
-      setComparison(null)
+        )
+      )
     }
-    const pending = previous.current.baseline
+    setComparison(null)
+    const pending = previous.current.get(session)!
     const timer = setTimeout(() => {
       const current = captureBaseline(root)
       void pending.then(async (baseline) => {

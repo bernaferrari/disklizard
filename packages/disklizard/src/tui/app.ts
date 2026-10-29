@@ -248,6 +248,7 @@ export async function runDiskLizardTui(opts: TuiOptions = {}): Promise<void> {
   }
 
   function cleanup() {
+    process.stdout.removeListener("resize", draw)
     restoreTerminal()
     if (stdin.isTTY) {
       try {
@@ -315,7 +316,7 @@ export async function runDiskLizardTui(opts: TuiOptions = {}): Promise<void> {
     process.exit(0)
   })
 
-  process.on("resize", () => draw())
+  process.stdout.on("resize", draw)
 
   await doScan(target, basename(target) || target)
 }

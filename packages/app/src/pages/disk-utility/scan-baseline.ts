@@ -12,6 +12,8 @@ import type { DiskScanNode } from "./types"
 
 export type ScanBaseline = {
   version: 1
+  /** Directories whose complete child membership was captured. */
+  completeParents?: string[]
   rootPath: string
   recordedAt: number
   totalBytes: number
@@ -67,21 +69,45 @@ function captureEntries(
   return entries
 }
 
+function completeBaselineParents(
+  root: DiskScanNode,
+  entries: ScanBaseline["entries"]
+) {
+  const complete: string[] = []
+  const visit = (node: DiskScanNode) => {
+    if (!node.isDir || node.isOther || node.isHidden || !entries[node.path])
+      return
+    if (
+      !root.scanIssues?.unreadableCount &&
+      node.children.reduce((sum, child) => sum + child.size, 0) === node.size &&
+      node.children.every(
+        (child) => !child.isOther && !child.isHidden && !!entries[child.path]
+      )
+    )
+      complete.push(node.path)
+    node.children.forEach(visit)
+  }
+  visit(root)
+  return complete
+}
+
 export function captureBaseline(
   root: DiskScanNode,
   recordedAt = Date.now(),
   options: Partial<{ maxEntries: number; maxDepth: number }> = {}
 ): ScanBaseline {
+  const entries = captureEntries(root, {
+    maxEntries: options.maxEntries ?? 4000,
+    maxDepth: options.maxDepth ?? 8,
+    minBytes: baselineThreshold(root.size),
+  })
   return {
     version: 1,
     rootPath: root.path,
     recordedAt,
+    completeParents: completeBaselineParents(root, entries),
     totalBytes: root.size,
-    entries: captureEntries(root, {
-      maxEntries: options.maxEntries ?? 4000,
-      maxDepth: options.maxDepth ?? 8,
-      minBytes: baselineThreshold(root.size),
-    }),
+    entries,
   }
 }
 
@@ -93,7 +119,11 @@ function parentPath(path: string) {
 
 function baseName(path: string) {
   const trimmed = path.replace(/[\\/]+$/, "")
-  return trimmed.slice(Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\")) + 1) || trimmed
+  return (
+    trimmed.slice(
+      Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\")) + 1
+    ) || trimmed
+  )
 }
 
 /**
@@ -106,7 +136,9 @@ export function compareBaselines(
   current: ScanBaseline,
   options: { limit?: number } = {}
 ): BaselineComparison {
-  const threshold = baselineThreshold(Math.max(previous.totalBytes, current.totalBytes))
+  const threshold = baselineThreshold(
+    Math.max(previous.totalBytes, current.totalBytes)
+  )
   const raw = new Map<string, BaselineChange>()
   const paths = new Set([
     ...Object.keys(previous.entries),
@@ -122,10 +154,19 @@ export function compareBaselines(
     if (Math.abs(delta) < threshold) continue
     // One side below the capture threshold means its size is unknown (under
     // the threshold), so only clearly large appearances/disappearances count.
-    if ((!before || !after) && Math.max(beforeBytes, afterBytes) < threshold * 2)
+    if (
+      (!before || !after) &&
+      Math.max(beforeBytes, afterBytes) < threshold * 2
+    )
       continue
-    if (!after && !current.entries[parentPath(path)]) continue
-    if (before && after && Math.abs(delta) < Math.max(beforeBytes, afterBytes) * 0.04)
+    if (!after && !current.completeParents?.includes(parentPath(path))) continue
+    if (!before && !previous.completeParents?.includes(parentPath(path)))
+      continue
+    if (
+      before &&
+      after &&
+      Math.abs(delta) < Math.max(beforeBytes, afterBytes) * 0.04
+    )
       continue
     const kind: BaselineChange["kind"] = !before
       ? "added"
@@ -149,7 +190,11 @@ export function compareBaselines(
     let parent = parentPath(change.path)
     while (parent && parent !== current.rootPath) {
       const ancestor = raw.get(parent)
-      if (ancestor && (ancestor.kind === "added" || ancestor.kind === "removed") && ancestor.kind === change.kind) {
+      if (
+        ancestor &&
+        (ancestor.kind === "added" || ancestor.kind === "removed") &&
+        ancestor.kind === change.kind
+      ) {
         raw.delete(change.path)
         break
       }
@@ -173,7 +218,10 @@ export function compareBaselines(
     const same = children.filter(
       (child) => Math.sign(child.deltaBytes) === Math.sign(ancestor.deltaBytes)
     )
-    const largest = Math.max(0, ...same.map((child) => Math.abs(child.deltaBytes)))
+    const largest = Math.max(
+      0,
+      ...same.map((child) => Math.abs(child.deltaBytes))
+    )
     if (largest >= Math.abs(ancestor.deltaBytes) * 0.6) explained.add(path)
     else if (same.length >= 3) absorbing.add(path)
   }
@@ -185,8 +233,7 @@ export function compareBaselines(
     }
     return false
   }
-  for (const path of raw.keys())
-    if (absorbed(path)) explained.add(path)
+  for (const path of raw.keys()) if (absorbed(path)) explained.add(path)
   const changes = [...raw.values()]
     .filter((change) => !explained.has(change.path))
     .sort((a, b) => Math.abs(b.deltaBytes) - Math.abs(a.deltaBytes))

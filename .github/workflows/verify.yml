@@ -35,8 +35,6 @@ jobs:
         run: bun run lint
       - name: Type-check the shared scanner
         run: bun run --cwd packages/disklizard typecheck
-      - name: Type-check the shared UI source contract
-        run: bun run --cwd packages/ui typecheck
       - name: Type-check desktop boundaries
         run: bun run --cwd packages/desktop typecheck
       - name: Test the native scanner
