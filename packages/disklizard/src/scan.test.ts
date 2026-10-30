@@ -237,6 +237,9 @@ describe("disk scanner", () => {
     const changedAt = new Date("2022-04-05T12:00:00.000Z")
     await writeFile(moduleFile, new Uint8Array(31))
     await utimes(moduleFile, changedAt, changedAt)
+    for (const directory of [join(modules, "package", "nested"), join(modules, "package"), modules]) {
+      await utimes(directory, changedAt, changedAt)
+    }
     const options = {
       collapseNames: ["node_modules"],
       preserveNames: ["node_modules"],

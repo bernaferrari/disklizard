@@ -24,9 +24,9 @@ function node(
 
 describe("recentChangeNodes", () => {
   it("surfaces the largest changed leaves without double-counting parent aggregate mtimes", () => {
-    const latest = node("latest.mov", 700, now - day)
-    const root = node("root", 1_000, now - day, [
-      node("folder", 700, now - day, [latest]),
+    const latest = node("latest.mov", 700, now - 1000)
+    const root = node("root", 1_000, now - 1000, [
+      node("folder", 700, now - 1000, [latest]),
       node("old.zip", 300, now - 9 * day),
     ])
 
@@ -37,7 +37,7 @@ describe("recentChangeNodes", () => {
 
   it("keeps an unexpanded recent folder inspectable as one honest result", () => {
     const collapsed: DiskScanNode = {
-      ...node("node_modules", 900, now - day),
+      ...node("node_modules", 900, now - 1000),
       isDir: true,
       isCollapsed: true,
     }
@@ -51,4 +51,11 @@ describe("recentChangeNodes", () => {
     ])
     expect(recentChangeNodes(root, now)).toEqual([])
   })
+})
+
+it("uses the local calendar day by default", () => {
+  const localNow = new Date(2026, 7, 11, 12).getTime()
+  const yesterday = node("yesterday", 10, new Date(2026, 7, 10, 23).getTime())
+  expect(recentChangeNodes(yesterday, localNow)).toEqual([])
+  expect(recentChangeNodes(yesterday, localNow, 7 * day)).toEqual([yesterday])
 })

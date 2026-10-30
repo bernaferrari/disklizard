@@ -90,8 +90,34 @@ type Emit = dyn Fn(&ServerMessage) -> io::Result<()> + Send + Sync;
 struct CloneOwner {
     charged: PathBuf,
     owner: PathBuf,
+    /// `owner` as text, kept so the lock never re-converts it to compare.
+    owner_key: String,
     size: u64,
     logical_size: u64,
+}
+
+/// A set of `(device, file_id)` identities that many walker threads claim
+/// at once. One global lock serialized every directory of a scan; sharding
+/// by identity lets unrelated directories proceed in parallel.
+struct IdentitySet {
+    shards: [Mutex<HashSet<(u64, u64)>>; 64],
+}
+
+impl IdentitySet {
+    fn new() -> Self {
+        Self {
+            shards: std::array::from_fn(|_| Mutex::new(HashSet::new())),
+        }
+    }
+
+    /// True when this identity was not seen before.
+    fn insert(&self, identity: (u64, u64)) -> bool {
+        let shard = ((identity.0 ^ identity.1) as usize) & (self.shards.len() - 1);
+        self.shards[shard]
+            .lock()
+            .expect("directory identity lock poisoned")
+            .insert(identity)
+    }
 }
 
 pub struct Scanner {
@@ -113,7 +139,7 @@ struct State {
     /// Without this, apps that clone themselves (Chrome's code-sign clones,
     /// Xcode, simulators) inflate totals far beyond the volume's used space.
     full_clones: [Mutex<HashMap<String, CloneOwner>>; 64],
-    visited_directories: Mutex<HashSet<(u64, u64)>>,
+    visited_directories: IdentitySet,
     root_device: AtomicU64,
     /// Root dev/inode is the deep inventory's cycle and device-scope boundary.
     /// A device alone is insufficient: an absent root file id cannot prove
@@ -121,7 +147,7 @@ struct State {
     root_directory_identity_available: AtomicBool,
     /// Kept separate from the visual map guard: inventory scope may end
     /// without omitting bytes or children from the map.
-    inventory_visited_directories: Mutex<HashSet<(u64, u64)>>,
+    inventory_visited_directories: IdentitySet,
     #[cfg(test)]
     inventory_test_root_identity_unavailable: AtomicBool,
     #[cfg(test)]
@@ -502,10 +528,10 @@ impl Scanner {
             excluded_children: excluded_children(&exclude_paths),
             hard_links: std::array::from_fn(|_| Mutex::new(HashSet::new())),
             full_clones: std::array::from_fn(|_| Mutex::new(HashMap::new())),
-            visited_directories: Mutex::new(HashSet::new()),
+            visited_directories: IdentitySet::new(),
             root_device: AtomicU64::new(0),
             root_directory_identity_available: AtomicBool::new(false),
-            inventory_visited_directories: Mutex::new(HashSet::new()),
+            inventory_visited_directories: IdentitySet::new(),
             #[cfg(test)]
             inventory_test_root_identity_unavailable: AtomicBool::new(false),
             #[cfg(test)]
@@ -554,7 +580,9 @@ impl Scanner {
                 #[cfg(not(target_os = "windows"))]
                 let entry = Entry::from_metadata(OsString::from(&name), &metadata);
                 self.state.observe_clone_metadata(&entry.clone_evidence);
-                return Ok(self.state.file_node(entry, target.parent().unwrap_or(&target)));
+                return Ok(self
+                    .state
+                    .file_node(entry, target.parent().unwrap_or(&target)));
             }
             if metadata.is_dir() {
                 let directory = Directory::open(&target)?;
@@ -570,8 +598,6 @@ impl Scanner {
                 if visual_root_identity_available {
                     self.state
                         .visited_directories
-                        .lock()
-                        .expect("directory identity lock poisoned")
                         .insert((root_entry.device, root_entry.file_id));
                 }
                 let inventory_scope_allowed = self
@@ -847,7 +873,12 @@ impl State {
                 matched_directories: inventory.matched_directories,
                 truncated: inventory.truncated,
                 unreadable_count: issues.count,
-                unreadable_sample_paths: issues.samples.iter().take(MAX_ISSUE_SAMPLES).cloned().collect(),
+                unreadable_sample_paths: issues
+                    .samples
+                    .iter()
+                    .take(MAX_ISSUE_SAMPLES)
+                    .cloned()
+                    .collect(),
                 skipped_symlink_count: inventory.skipped_symlink_count,
                 skipped_symlink_sample_paths: inventory.skipped_symlink_samples.clone(),
                 skipped_directory_count: inventory.skipped_directory_count,
@@ -1072,7 +1103,8 @@ impl State {
             self.mark_shared_storage_evidence_partial();
         }
         self.emit_progress(path, None, false, false);
-        let node = retained.node;
+        let mut node = retained.node;
+        node.modified_at = latest(node.modified_at, directory_modified_at(path));
         if inventory_scope_allowed {
             self.record_developer_artifact(DeveloperArtifactObservation {
                 path,
@@ -1233,6 +1265,7 @@ impl State {
         self.emit_progress(path, None, false, false);
 
         let result = Measurement {
+            modified_at: latest(measured.modified_at, directory_modified_at(path)),
             signatures: signatures.filter(|names| !names.is_empty()),
             ..measured
         };
@@ -1257,8 +1290,7 @@ impl State {
 
     fn file_node(&self, entry: Entry, parent: &Path) -> CompactNode {
         let name = entry.name.to_string_lossy().into_owned();
-        let (size, logical_size, hard_link, clone_accounting) =
-            self.measure_file(&entry, parent);
+        let (size, logical_size, hard_link, clone_accounting) = self.measure_file(&entry, parent);
         let hard_link_metadata = (self.request.size_mode == SizeMode::Physical
             && entry.file_id > 0
             && entry.link_count > 1)
@@ -1364,21 +1396,24 @@ impl State {
                 reported_full_clone_count,
             } = &entry.clone_evidence
             {
-                if !clone_id.is_empty() && reported_full_clone_count.is_some_and(|count| count > 1) {
-                    let shard = clone_id
-                        .bytes()
-                        .fold(0usize, |hash, byte| hash.wrapping_mul(31).wrapping_add(byte as usize))
-                        & (self.full_clones.len() - 1);
+                if !clone_id.is_empty() && reported_full_clone_count.is_some_and(|count| count > 1)
+                {
+                    let shard = clone_id.bytes().fold(0usize, |hash, byte| {
+                        hash.wrapping_mul(31).wrapping_add(byte as usize)
+                    }) & (self.full_clones.len() - 1);
+                    // Build the path and its text form before taking the
+                    // lock: other walkers hashing to this shard would
+                    // otherwise wait on the allocation and UTF-8 work.
                     let file_path = parent.join(&entry.name);
+                    let file_key = file_path.to_string_lossy().into_owned();
                     let mut owners = self.full_clones[shard].lock().expect("clone lock poisoned");
                     let first = match owners.get_mut(clone_id) {
                         Some(owner) => {
-                            if clone_metadata::compare_utf16(
-                                &file_path.to_string_lossy(),
-                                &owner.owner.to_string_lossy(),
-                            ) == std::cmp::Ordering::Less
+                            if clone_metadata::compare_utf16(&file_key, &owner.owner_key)
+                                == std::cmp::Ordering::Less
                             {
                                 owner.owner = file_path;
+                                owner.owner_key = file_key;
                             }
                             false
                         }
@@ -1388,6 +1423,7 @@ impl State {
                                 CloneOwner {
                                     charged: file_path.clone(),
                                     owner: file_path,
+                                    owner_key: file_key,
                                     size,
                                     logical_size: entry.logical_size,
                                 },
@@ -1424,8 +1460,6 @@ impl State {
         }
         let claimed = self
             .visited_directories
-            .lock()
-            .expect("directory identity lock poisoned")
             .insert((entry.device, entry.file_id));
         if !claimed {
             self.mark_shared_storage_evidence_partial();
@@ -1455,8 +1489,6 @@ impl State {
             return false;
         }
         self.inventory_visited_directories
-            .lock()
-            .expect("inventory directory identity lock poisoned")
             .insert((root.device, root.file_id));
         true
     }
@@ -1492,8 +1524,6 @@ impl State {
         }
         let claimed = self
             .inventory_visited_directories
-            .lock()
-            .expect("inventory directory identity lock poisoned")
             .insert((entry.device, entry.file_id));
         if !claimed {
             self.record_skipped_directory(path);
@@ -1656,6 +1686,18 @@ fn comparable_path(path: &Path) -> PathBuf {
         return path.to_path_buf();
     }
     PathBuf::from(trimmed)
+}
+
+fn directory_modified_at(path: &Path) -> Option<u64> {
+    fs::symlink_metadata(path)
+        .ok()?
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_millis()
+        .try_into()
+        .ok()
 }
 
 fn latest(left: Option<u64>, right: Option<u64>) -> Option<u64> {

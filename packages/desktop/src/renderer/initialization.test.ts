@@ -17,7 +17,8 @@ describe("desktop renderer initialization", () => {
     expect(renderer).not.toContain("awaitInitialization")
   })
 
-  test("builds a desktop-only platform without OpenCode servers or drafts", () => {
+  test("builds a desktop-only platform without OpenCode servers or drafts", async () => {
+    const stopped: unknown[][] = []
     let fullscreenListener: ((fullscreen: boolean) => void) | undefined
     let fullscreenUnsubscribed = false
     const api = {
@@ -28,7 +29,7 @@ describe("desktop renderer initialization", () => {
         openDiskAccessSettings: async () => false,
         scanPath: async () => null,
         cancelScan: async () => undefined,
-        stopWatching: async () => undefined,
+        stopWatching: async (...args: unknown[]) => { stopped.push(args) },
         authorizeDeletePaths: async (paths: readonly string[]) =>
           paths.map((path) => ({ path, authorization: `authorization:${path}` })),
         deletePath: async () => ({ ok: true as const }),
@@ -62,6 +63,8 @@ describe("desktop renderer initialization", () => {
     }
     ;(globalThis as { window?: { api: typeof api } }).window = { api }
     const platform = createDiskLizardPlatform(() => ({ status: "disabled" }))
+    await platform.diskUtility!.stopWatching("expanded", { retainTrustedSubtree: true })
+    expect(stopped).toEqual([["expanded", { retainTrustedSubtree: true }]])
     expect(platform.platform).toBe("desktop")
     expect(platform.diskUtility).toBeDefined()
     expect(platform.menu).toBeDefined()

@@ -617,7 +617,7 @@ export function useDiskUtilityWorkspace() {
     () =>
       buildCleanupSummary({
         developerItems,
-        suggestions: physicalCloneAccountingUncertain
+        suggestions: physicalCloneAccountingUncertain || indexFilter.lens === "all"
           ? []
           : investigation.recommendations().buckets,
         os: platform.os,
@@ -631,6 +631,7 @@ export function useDiskUtilityWorkspace() {
       }),
     [
       developerItems,
+      indexFilter.lens,
       investigation,
       physicalCloneAccountingUncertain,
       treeRoot,
@@ -1429,7 +1430,7 @@ export function useDiskUtilityWorkspace() {
   function openSearch() {
     setSearchOpen(true)
     requestAnimationFrame(() =>
-      document.getElementById("disklizard-scan-search")?.focus()
+      document.getElementById(cleanupWorkspace ? "disklizard-cleanup-search" : "disklizard-scan-search")?.focus()
     )
   }
 

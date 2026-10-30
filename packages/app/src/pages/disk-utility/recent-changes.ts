@@ -11,10 +11,12 @@ export const RECENT_CHANGE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 export function recentChangeNodes(
   root: DiskScanNode | null | undefined,
   now = Date.now(),
-  windowMs = RECENT_CHANGE_WINDOW_MS
+  windowMs?: number
 ) {
   if (!root) return []
-  const cutoff = now - windowMs
+  const start = new Date(now)
+  start.setHours(0, 0, 0, 0)
+  const cutoff = windowMs === undefined ? start.getTime() : now - windowMs
   const result: DiskScanNode[] = []
   const visit = (node: DiskScanNode) => {
     if (node.isOther || node.isHidden) return

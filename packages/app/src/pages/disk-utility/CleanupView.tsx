@@ -301,6 +301,7 @@ export function CleanupView(props: {
                 aria-hidden
               />
               <input
+                id="disklizard-cleanup-search"
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}

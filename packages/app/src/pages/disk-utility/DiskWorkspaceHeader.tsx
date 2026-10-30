@@ -138,22 +138,29 @@ export function DiskWorkspaceHeader({
               }
             />
           ) : null}
-          <ChangesButton count={historyChangeCount} sinceLast={sinceLastScan}>
-            {(close) => (
-              <ChangesPanel
-                homePath={homePath}
-                entries={currentHistoryEntries}
-                recent={recentChanges}
-                sinceLast={sinceLastScan}
-                onClear={clearCurrentHistory}
-                onReveal={(path) => void reveal(path)}
-                onShow={(path) => {
-                  close()
-                  showPathInMap(path)
-                }}
-              />
-            )}
-          </ChangesButton>
+          {/* Only offer Changes once there is something to show: a previous
+              scan to compare against, or live changes since this one. */}
+          {(sinceLastScan?.changes.length ?? 0) > 0 ||
+          historyChangeCount > 0 ||
+          recentChanges.length > 0 ||
+          currentHistoryEntries.length > 0 ? (
+            <ChangesButton count={historyChangeCount} sinceLast={sinceLastScan}>
+              {(close) => (
+                <ChangesPanel
+                  homePath={homePath}
+                  entries={currentHistoryEntries}
+                  recent={recentChanges}
+                  sinceLast={sinceLastScan}
+                  onClear={clearCurrentHistory}
+                  onReveal={(path) => void reveal(path)}
+                  onShow={(path) => {
+                    close()
+                    showPathInMap(path)
+                  }}
+                />
+              )}
+            </ChangesButton>
+          ) : null}
           <span
             className="mx-0.5 h-5 w-px bg-[var(--dl-separator)]"
             aria-hidden

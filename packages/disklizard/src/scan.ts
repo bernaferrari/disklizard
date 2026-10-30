@@ -828,7 +828,7 @@ async function sizeOnly(
   st.dirsScanned++
   let total = 0
   let totalLogicalSize = 0
-  let modifiedAt = 0
+  let modifiedAt = await st.pool.run(() => lstat(dirPath)).then((info) => info.mtimeMs, () => 0)
   const signatures: string[] = []
   const artifactSignatures: string[] = []
   // Sibling project markers for records made inside child directories.
@@ -987,6 +987,7 @@ async function walkDir(
   // Past viz depth: size-only, no tree — deadly fast for deep junk
   if (depth > st.maxDepth) {
     const measured = await sizeOnly(dirPath, st, depth, false, inventoryScopeAllowed, siblingMarkers, reportWork)
+    node.isCollapsed = true
     node.size = measured.size
     node.logicalSize = measured.logicalSize
     node.modifiedAt = measured.modifiedAt
@@ -1143,6 +1144,8 @@ async function walkDir(
 
   reportWork(1)
   Object.assign(node, retainedChildren.finish())
+  const directoryModifiedAt = await st.pool.run(() => lstat(dirPath)).then((info) => info.mtimeMs, () => 0)
+  node.modifiedAt = Math.max(node.modifiedAt ?? 0, directoryModifiedAt) || undefined
   if (inventoryScopeAllowed) {
     await recordDeveloperArtifact(st, dirPath, name, node, [...new Set(artifactSignatures)].sort(), siblingMarkers)
   }
@@ -1272,7 +1275,13 @@ export async function scanPathSync(targetPath: string, options: ScanOptions = {}
 // ── Worker offload ────────────────────────────────────────────────────────
 
 export function scanWorkerHref() {
-  return new URL("./scan-worker.ts", import.meta.url)
+  const current = new URL(import.meta.url)
+  const workerPath = current.pathname.endsWith(".ts")
+    ? "./scan-worker.ts"
+    : current.pathname.includes("/chunks/")
+      ? "../scan-worker.js"
+      : "./scan-worker.js"
+  return new URL(workerPath, current)
 }
 
 export function scanInWorker(

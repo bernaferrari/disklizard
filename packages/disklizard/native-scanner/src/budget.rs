@@ -29,19 +29,22 @@ pub(crate) fn prune_to_budget(root: &mut CompactNode, budget: usize) -> bool {
     }
     let mut keep = HashSet::<Vec<u32>>::new();
     let mut frontier = BinaryHeap::<(u64, Vec<u32>)>::new();
-    let push_children = |frontier: &mut BinaryHeap<(u64, Vec<u32>)>, node: &CompactNode, path: &[u32]| {
-        if expandable(node) {
-            for (index, child) in node.children.iter().enumerate() {
-                let mut child_path = path.to_vec();
-                child_path.push(index as u32);
-                frontier.push((child.size, child_path));
+    let push_children =
+        |frontier: &mut BinaryHeap<(u64, Vec<u32>)>, node: &CompactNode, path: &[u32]| {
+            if expandable(node) {
+                for (index, child) in node.children.iter().enumerate() {
+                    let mut child_path = path.to_vec();
+                    child_path.push(index as u32);
+                    frontier.push((child.size, child_path));
+                }
             }
-        }
-    };
+        };
     push_children(&mut frontier, root, &[]);
     let mut kept = 1;
     while kept < budget {
-        let Some((_, path)) = frontier.pop() else { break };
+        let Some((_, path)) = frontier.pop() else {
+            break;
+        };
         let mut node = &*root;
         for index in &path {
             node = &node.children[*index as usize];
@@ -55,7 +58,12 @@ pub(crate) fn prune_to_budget(root: &mut CompactNode, budget: usize) -> bool {
     hidden_risk
 }
 
-fn apply(node: &mut CompactNode, path: &mut Vec<u32>, keep: &HashSet<Vec<u32>>, hidden_risk: &mut bool) {
+fn apply(
+    node: &mut CompactNode,
+    path: &mut Vec<u32>,
+    keep: &HashSet<Vec<u32>>,
+    hidden_risk: &mut bool,
+) {
     if !expandable(node) {
         return;
     }
@@ -84,7 +92,11 @@ fn apply(node: &mut CompactNode, path: &mut Vec<u32>, keep: &HashSet<Vec<u32>>, 
         let mut modified_at: Option<u64> = None;
         let mut risk = false;
         for child in &dropped {
-            count += if child.is_other { child.other_count.unwrap_or(1) } else { 1 };
+            count += if child.is_other {
+                child.other_count.unwrap_or(1)
+            } else {
+                1
+            };
             size += child.size;
             logical_size += child.logical_size.unwrap_or(child.size);
             modified_at = match (modified_at, child.modified_at) {
@@ -114,7 +126,14 @@ fn apply(node: &mut CompactNode, path: &mut Vec<u32>, keep: &HashSet<Vec<u32>>, 
             };
             other.has_shared_storage_risk |= risk;
         } else {
-            rebuilt.push(other_node(count, size, logical_size, modified_at, risk, Vec::new()));
+            rebuilt.push(other_node(
+                count,
+                size,
+                logical_size,
+                modified_at,
+                risk,
+                Vec::new(),
+            ));
         }
         node.children = rebuilt;
         return;
@@ -134,7 +153,8 @@ mod tests {
     use super::*;
 
     fn leaf(name: &str, size: u64) -> CompactNode {
-        let mut node = CompactNode::directory(name.into(), size, size, None, Vec::new(), false, None);
+        let mut node =
+            CompactNode::directory(name.into(), size, size, None, Vec::new(), false, None);
         node.is_dir = false;
         node
     }
@@ -153,7 +173,10 @@ mod tests {
 
     #[test]
     fn keeps_the_largest_nodes_and_preserves_totals() {
-        let deep = dir("deep", (0..20).map(|index| leaf(&format!("f{index}"), 1)).collect());
+        let deep = dir(
+            "deep",
+            (0..20).map(|index| leaf(&format!("f{index}"), 1)).collect(),
+        );
         let big = dir("big", vec![leaf("x", 500), leaf("y", 400)]);
         let mut root = dir("root", vec![big, deep, leaf("tiny", 1)]);
         let before = root.size;
@@ -163,7 +186,11 @@ mod tests {
             root.children.iter().map(|child| child.size).sum::<u64>(),
             before
         );
-        let big = root.children.iter().find(|child| child.name == "big").unwrap();
+        let big = root
+            .children
+            .iter()
+            .find(|child| child.name == "big")
+            .unwrap();
         assert_eq!(big.children.len(), 2);
         let deep = root.children.iter().find(|child| child.name == "deep");
         match deep {

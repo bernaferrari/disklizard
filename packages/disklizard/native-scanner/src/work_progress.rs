@@ -29,13 +29,19 @@ impl Work {
         }
         let mut assigned = 0;
         let mut cumulative = 0;
-        let children = weights.iter().map(|weight| {
-            cumulative += weight;
-            let end = (self.units as u128 * cumulative as u128 / total as u128) as u64;
-            let units = end - assigned;
-            assigned = end;
-            Self { completed: self.completed.clone(), units }
-        }).collect();
+        let children = weights
+            .iter()
+            .map(|weight| {
+                cumulative += weight;
+                let end = (self.units as u128 * cumulative as u128 / total as u128) as u64;
+                let units = end - assigned;
+                assigned = end;
+                Self {
+                    completed: self.completed.clone(),
+                    units,
+                }
+            })
+            .collect();
         self.units = 0;
         children
     }

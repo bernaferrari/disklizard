@@ -47,6 +47,7 @@ export default defineConfig({
         input: {
           index: "src/main/index.ts",
           "native-parse-worker": "../disklizard/src/native-parse-worker.ts",
+          "scan-worker": "../disklizard/src/scan-worker.ts",
         },
         output: {
           banner: `
