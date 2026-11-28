@@ -1,20 +1,27 @@
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
-import ts from "typescript-compiler"
+import type { ImportDeclaration } from "@babel/types"
+import { parseDiskSource } from "../../../test-support/ast"
 
 function imports(name: string) {
   const source = readFileSync(new URL(`./${name}`, import.meta.url), "utf8")
-  const file = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true)
-  return file.statements.filter(ts.isImportDeclaration).map((statement) => ({
-    path: (statement.moduleSpecifier as ts.StringLiteral).text,
-    typeOnly:
-      statement.importClause?.isTypeOnly === true ||
-      (statement.importClause?.namedBindings &&
-        ts.isNamedImports(statement.importClause.namedBindings) &&
-        statement.importClause.namedBindings.elements.every(
-          (element) => element.isTypeOnly
-        )),
-  }))
+  const file = parseDiskSource(source, name)
+  return file.program.body
+    .filter(
+      (statement): statement is ImportDeclaration =>
+        statement.type === "ImportDeclaration"
+    )
+    .map((statement) => ({
+      path: statement.source.value,
+      typeOnly:
+        statement.importKind === "type" ||
+        (statement.specifiers.length > 0 &&
+          statement.specifiers.every(
+            (element) =>
+              element.type === "ImportSpecifier" &&
+              element.importKind === "type"
+          )),
+    }))
 }
 
 test("scan state and request kernels do not import React or presentation modules", () => {
