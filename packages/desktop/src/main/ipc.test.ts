@@ -262,10 +262,11 @@ describe("disk snapshot IPC lifecycle", () => {
     expect(await handlers.get("disklizard:volume-info")!(event(sender), "/not-a-mounted-volume")).toBeNull()
   })
 
-  test("does not look up a macOS icon for the boot volume", () => {
-    expect(volumeIconLookupAllowed("/", "darwin")).toBe(false)
-    expect(volumeIconLookupAllowed("/Users", "darwin")).toBe(false)
-    expect(volumeIconLookupAllowed("/Volumes/Backup", "darwin")).toBe(false)
+  test("scopes the macOS icon workaround to affected OS versions", () => {
+    expect(volumeIconLookupAllowed("/", "darwin", "27.0.0")).toBe(false)
+    expect(volumeIconLookupAllowed("/Users", "darwin", "27.1.0")).toBe(false)
+    expect(volumeIconLookupAllowed("/Volumes/Backup", "darwin", "26.2.0")).toBe(true)
+    expect(volumeIconLookupAllowed("/Volumes/Backup", "darwin", "15.7.0")).toBe(true)
     expect(volumeIconLookupAllowed("C:\\", "win32")).toBe(true)
   })
   test("rejects privileged IPC from a subframe", () => {

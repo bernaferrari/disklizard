@@ -33,14 +33,17 @@ fn mounted_objects(path: &std::path::Path) -> Option<(Vec<u8>, u64)> {
     let canonical = std::fs::canonicalize(path).ok()?;
     let name = CString::new(canonical.as_os_str().as_bytes()).ok()?;
     let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
+    // SAFETY: FFI arguments reference valid memory for the duration of the call, and the OS result is checked before dependent state is used.
     if unsafe { libc::statfs(name.as_ptr(), info.as_mut_ptr()) } != 0 {
         return None;
     }
+    // SAFETY: The preceding system call succeeded and initialized this output structure.
     let info = unsafe { info.assume_init() };
     let filesystem = unsafe { CStr::from_ptr(info.f_fstypename.as_ptr()) };
     if filesystem.to_bytes() != b"apfs" && filesystem.to_bytes() != b"hfs" {
         return None;
     }
+    // SAFETY: statfs fills these fields as NUL-terminated byte strings owned by the initialized struct.
     let mount = unsafe { CStr::from_ptr(info.f_mntonname.as_ptr()) };
     if mount.to_bytes() != canonical.as_os_str().as_bytes() {
         return None;
@@ -48,6 +51,7 @@ fn mounted_objects(path: &std::path::Path) -> Option<(Vec<u8>, u64)> {
     let objects = info.f_files.checked_sub(info.f_ffree)?;
     // st_dev is synthesized across startup firmlinks; use the mount source.
     Some((
+        // SAFETY: statfs fills these fields as NUL-terminated byte strings owned by the initialized struct.
         unsafe { CStr::from_ptr(info.f_mntfromname.as_ptr()) }
             .to_bytes()
             .to_vec(),

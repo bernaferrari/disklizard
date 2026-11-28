@@ -131,8 +131,7 @@ function retainedTrail(
     chain.push(node)
     if (
       node.path === targetPath ||
-      node.path.replaceAll("\\", "/").replace(/\/+$/, "") ===
-        normalizedTarget
+      node.path.replaceAll("\\", "/").replace(/\/+$/, "") === normalizedTarget
     )
       return true
     for (const child of node.children ?? []) {

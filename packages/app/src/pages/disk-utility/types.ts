@@ -9,7 +9,7 @@ import type {
   DeveloperArtifactInventoryOptions,
   DriveFacts,
   SharedStorageEvidence,
-} from "@/core"
+} from "@disklizard/core/browser"
 
 /** Desktop disk utility (DiskLizard) — IPC from Electron main */
 export type DiskDriveInfo = {

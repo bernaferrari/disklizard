@@ -27,10 +27,16 @@ import { createUpdaterSubscriptions } from "./updater-subscriptions"
 import { installQuitCleanup } from "./quit-cleanup"
 
 // `app.getFileIcon` traps the browser process on macOS 27 (SIGTRAP, brk #0)
-// for ordinary directories, not only the boot volume. The picker still lists
-// every volume; it just has no custom icon.
-export function volumeIconLookupAllowed(_path: string, platform = process.platform) {
-  return platform !== "darwin"
+// for ordinary directories. Keep the workaround scoped to affected macOS
+// versions instead of disabling volume icons on every macOS release.
+export function volumeIconLookupAllowed(
+  _path: string,
+  platform = process.platform,
+  systemVersion = typeof process.getSystemVersion === "function" ? process.getSystemVersion() : "27.0.0",
+) {
+  if (platform !== "darwin") return true
+  const major = Number.parseInt(systemVersion.split(".")[0] ?? "", 10)
+  return Number.isFinite(major) && major < 27
 }
 import { nativeT } from "./native-translations"
 
@@ -131,6 +137,67 @@ function parseRendererMaxChildren(value: unknown) {
   const normalized = normalizeScanOptions({ maxChildren: value }).maxChildren!
   if (normalized !== value) throw new Error("Invalid maxChildren scan option")
   return normalized
+}
+
+function exactNormalizedInteger(value: unknown, key: "maxDepth" | "concurrency") {
+  if (value === undefined) return undefined
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) throw new Error(`Invalid ${key} scan option`)
+  const normalized = normalizeScanOptions({ [key]: value })[key]
+  if (normalized !== value) throw new Error(`Invalid ${key} scan option`)
+  return value
+}
+
+function scanNameList(value: unknown, key: "preserveNames" | "collapseNames" | "signatureNames") {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || value.length > 1024 || value.some((item) => typeof item !== "string" || !item || item.includes("\0"))) {
+    throw new Error(`Invalid ${key} scan option`)
+  }
+  return value as string[]
+}
+
+function scanInventoryOption(value: unknown): ScanOptions["developerArtifactInventory"] {
+  if (value === undefined || typeof value === "boolean") return value
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid developerArtifactInventory scan option")
+  }
+  const input = value as Record<string, unknown>
+  if (Object.keys(input).some((key) => key !== "maxItems")) throw new Error("Invalid developerArtifactInventory scan option")
+  if (input.maxItems !== undefined && (typeof input.maxItems !== "number" || !Number.isSafeInteger(input.maxItems) || input.maxItems < 1)) {
+    throw new Error("Invalid developerArtifactInventory scan option")
+  }
+  return input.maxItems === undefined ? {} : { maxItems: input.maxItems }
+}
+
+function parseRendererScanOptions(value: unknown) {
+  if (value === undefined) return {}
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("Invalid scan options")
+  const input = value as Record<string, unknown>
+  const allowed = new Set(["maxDepth", "concurrency", "maxChildren", "sizeMode", "forceFresh", "preserveNames", "collapseNames", "signatureNames", "developerArtifactInventory"])
+  if (Object.keys(input).some((key) => !allowed.has(key))) throw new Error("Invalid scan options")
+  if (input.sizeMode !== undefined && input.sizeMode !== "physical" && input.sizeMode !== "logical") throw new Error("Invalid sizeMode scan option")
+  if (input.forceFresh !== undefined && input.forceFresh !== true) throw new Error("Invalid forceFresh scan option")
+  return {
+    maxDepth: exactNormalizedInteger(input.maxDepth, "maxDepth"),
+    concurrency: exactNormalizedInteger(input.concurrency, "concurrency"),
+    maxChildren: parseRendererMaxChildren(input.maxChildren),
+    sizeMode: input.sizeMode as "physical" | "logical" | undefined,
+    forceFresh: input.forceFresh === true,
+    preserveNames: scanNameList(input.preserveNames, "preserveNames"),
+    collapseNames: scanNameList(input.collapseNames, "collapseNames"),
+    signatureNames: scanNameList(input.signatureNames, "signatureNames"),
+    developerArtifactInventory: scanInventoryOption(input.developerArtifactInventory),
+  }
+}
+
+function rendererScanTarget(value: unknown) {
+  if (typeof value !== "string" || !value.trim() || value.includes("\0")) throw new Error("Invalid scan target")
+  return value
+}
+
+function rendererScanID(value: unknown) {
+  if (value === undefined) return undefined
+  if (typeof value !== "string" || !/^[\w.-]{1,128}$/.test(value)) throw new Error("Invalid scan ID")
+  return value
 }
 
 function parseStopWatchingOptions(value: unknown) {
@@ -356,25 +423,16 @@ export function registerIpcHandlers(deps: Deps) {
     "disklizard:scan-path",
     async (
       event: IpcMainInvokeEvent,
-      targetPath: string,
-      options?: {
-        maxDepth?: number
-        concurrency?: number
-        maxChildren?: number
-        sizeMode?: "physical" | "logical"
-        /** Bypass an unchanged persisted map for a one-off exact recomputation. */
-        forceFresh?: boolean
-        preserveNames?: string[]
-        collapseNames?: string[]
-        signatureNames?: string[]
-        developerArtifactInventory?: ScanOptions["developerArtifactInventory"]
-      },
-      requestedScanID?: string,
+      targetPath: unknown,
+      options?: unknown,
+      requestedScanID?: unknown,
     ) => {
       if (stoppingDiskScans) return null
-      const maxChildren = parseRendererMaxChildren(options?.maxChildren)
+      const scanTarget = rendererScanTarget(targetPath)
+      const rendererOptions = parseRendererScanOptions(options)
+      const maxChildren = rendererOptions.maxChildren
       const senderID = event.sender.id
-      const scanID = requestedScanID || "primary"
+      const scanID = rendererScanID(requestedScanID) ?? "primary"
       const owner = `${senderID}:${scanID}`
       detachDiskSnapshotOwner(owner)
       diskDeleteAuthorizations.removeOwner(owner)
@@ -399,21 +457,21 @@ export function registerIpcHandlers(deps: Deps) {
       try {
         const excludePaths = [
           diskSnapshotCache,
-          ...(process.platform === "win32" ? [] : mountExclusions(targetPath, await getDrives(), process.platform)),
+          ...(process.platform === "win32" ? [] : mountExclusions(scanTarget, await getDrives(), process.platform)),
         ]
         const scanOptions: ScanOptions = {
-          maxDepth: options?.maxDepth ?? 10,
-          concurrency: options?.concurrency,
+          maxDepth: rendererOptions.maxDepth ?? 10,
+          concurrency: rendererOptions.concurrency,
           maxChildren,
-          preserveNames: options?.preserveNames,
-          collapseNames: options?.collapseNames,
-          signatureNames: options?.signatureNames,
-          developerArtifactInventory: options?.developerArtifactInventory,
+          preserveNames: rendererOptions.preserveNames,
+          collapseNames: rendererOptions.collapseNames,
+          signatureNames: rendererOptions.signatureNames,
+          developerArtifactInventory: rendererOptions.developerArtifactInventory,
           progressIntervalMs: 120,
           useWorker: true,
           sizeMode:
-            options?.sizeMode ??
-            (process.platform === "win32" && targetPath.startsWith("\\\\") ? "logical" : "physical"),
+            rendererOptions.sizeMode ??
+            (process.platform === "win32" && scanTarget.startsWith("\\\\") ? "logical" : "physical"),
           signal: controller.signal,
           excludePaths,
           onProgress: (progress) => {
@@ -449,7 +507,7 @@ export function registerIpcHandlers(deps: Deps) {
           if (controller.signal.aborted || diskScans.get(owner) !== controller) return null
           const result = await diskSnapshots.scan(
             owner,
-            targetPath,
+            scanTarget,
             scanOptions,
             (update) => {
               if (controller.signal.aborted || diskSnapshotRequests.get(owner) !== controller) return
@@ -462,7 +520,7 @@ export function registerIpcHandlers(deps: Deps) {
               // the existing update shape stays backward compatible.
               event.sender.send("disklizard:scan-update", { ...update, scanId: scanID })
             },
-            options?.forceFresh === true,
+            rendererOptions.forceFresh,
           )
           if (controller.signal.aborted || diskScans.get(owner) !== controller) return null
           diskDeleteAuthorizations.updateRoot(owner, senderID, result.root)
@@ -474,7 +532,7 @@ export function registerIpcHandlers(deps: Deps) {
               scanId: scanID,
               filesScanned: latestProgress?.filesScanned ?? 0,
               dirsScanned: latestProgress?.dirsScanned ?? 0,
-              currentPath: targetPath,
+              currentPath: scanTarget,
               size: result.root.size,
               done: true,
               percent: 100,
@@ -678,7 +736,10 @@ export function registerIpcHandlers(deps: Deps) {
     return Object.keys(store.store).filter((key) => DISKLIZARD_STORAGE_KEYS.has(key)).length
   })
 
-  on("open-external", (_event: IpcMainEvent, url: string) => openExternalURL(url))
+  on("open-external", (_event: IpcMainEvent, url: unknown) => {
+    if (typeof url !== "string" || !url || url.includes("\0")) throw new Error("Invalid external URL")
+    openExternalURL(url)
+  })
 
   handle("get-window-fullscreen", (event: IpcMainInvokeEvent) => {
     const win = BrowserWindow.fromWebContents(event.sender)

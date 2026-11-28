@@ -45,9 +45,7 @@ const scannerCwd = resolve(root, "packages/disklizard")
 const desktopCwd = resolve(root, "packages/desktop")
 const appCwd = resolve(root, "packages/app")
 const scannerTests = testFiles(resolve(scannerCwd, "src"), scannerCwd)
-const desktopTests = testFiles(desktopCwd, desktopCwd, (rel) =>
-  rel.split(sep).some((segment) => segment === "onboarding" || segment.startsWith("onboarding.")),
-)
+const desktopTests = testFiles(desktopCwd, desktopCwd)
 const storageTests = testFiles(resolve(appCwd, "src/pages/disk-utility"), appCwd)
 const coreTests = testFiles(resolve(appCwd, "src/core"), appCwd)
 const localizationTests = testFiles(resolve(appCwd, "src/i18n"), appCwd)

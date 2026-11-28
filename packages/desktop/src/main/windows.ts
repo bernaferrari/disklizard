@@ -57,6 +57,7 @@ const registry = createWindowRegistry<BrowserWindow>({
   cleanup: (id) => {
     rmSync(join(app.getPath("userData"), windowStateFile(id)), { force: true })
     removeStoreFile(windowDataFile(id))
+    removeStoreFile(legacyWindowDataFile(id))
   },
 })
 const titlebarHeight = 40
@@ -273,9 +274,11 @@ function windowStateFile(id: string) {
   return `window-state-${id.replace(/[^a-zA-Z0-9._-]/g, "-")}.json`
 }
 
-// Mirrors windowStorage() in packages/app/src/utils/persist.ts, which names
-// the per-window renderer store this window persists its tabs into.
 function windowDataFile(id: string) {
+  return `disklizard.window.${id.replace(/[^a-zA-Z0-9._-]/g, "-")}.dat`
+}
+
+function legacyWindowDataFile(id: string) {
   return `opencode.window.${id.replace(/[^a-zA-Z0-9._-]/g, "-")}.dat`
 }
 

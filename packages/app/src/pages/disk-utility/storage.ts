@@ -4,7 +4,7 @@ import type {
   DiskPinnedLocation,
   DiskScanNode,
 } from "./types"
-import { canDeletePath } from "@/core/safety"
+import { canDeletePath } from "@disklizard/core/safety"
 import { isPathCleanupLocked } from "./cleanup-lock"
 import { containsSharedPhysicalStorage, type ReclaimSummary } from "./recognize"
 import { diskLanguageText } from "./runtime"

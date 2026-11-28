@@ -22,8 +22,7 @@ export function mergeDiscovery(
   if (current.some((item) => item.path === discovery.path)) return current
   if (current.length >= MAX_DISCOVERIES) {
     const smallest = current.reduce(
-      (index, item, next) =>
-        item.size < current[index].size ? next : index,
+      (index, item, next) => (item.size < current[index].size ? next : index),
       0
     )
     if (discovery.size <= current[smallest].size) return current
@@ -59,9 +58,7 @@ export function scanDiscoverySegments(
   // A folder scan has no capacity estimate. Reserve a quiet part of the ring
   // instead of turning the first completed folder into an apparent 100% scan.
   const denominator =
-    total > 0
-      ? Math.max(total, discovered, 1)
-      : Math.max(discovered * 1.25, 1)
+    total > 0 ? Math.max(total, discovered, 1) : Math.max(discovered * 1.25, 1)
   let cursor = 0
   // Keep arrival order. Sorting by size moves every existing arc and changes
   // its color each time a larger folder finishes.

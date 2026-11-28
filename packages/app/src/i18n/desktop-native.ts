@@ -1,76 +1,8 @@
-export const DESKTOP_NATIVE_LOCALES = [
-  "en",
-  "zh",
-  "zht",
-  "ko",
-  "de",
-  "es",
-  "fr",
-  "da",
-  "ja",
-  "pl",
-  "ru",
-  "uk",
-  "bs",
-  "ar",
-  "no",
-  "br",
-  "th",
-  "tr",
-  "hi",
-  "nl",
-  "id",
-  "vi",
-  "it",
-  "ur",
-  "pa",
-  "az",
-  "fi",
-  "sv",
-  "am",
-  "bg",
-  "bn",
-  "ca",
-  "cs",
-  "dv",
-  "dz",
-  "el",
-  "et",
-  "fa",
-  "fo",
-  "hr",
-  "hu",
-  "hy",
-  "is",
-  "ka",
-  "km",
-  "lo",
-  "lt",
-  "lv",
-  "mk",
-  "mn",
-  "ms",
-  "my",
-  "ne",
-  "ro",
-  "si",
-  "sk",
-  "sl",
-  "sq",
-  "sr",
-  "tg",
-  "tk",
-  "uz",
-] as const
+export const DESKTOP_NATIVE_LOCALES = ["en"] as const
 
 export type DesktopNativeLocale = (typeof DESKTOP_NATIVE_LOCALES)[number]
 
-/**
- * Locales exposed by the current DiskLizard beta.
- *
- * Additional source catalogs are retained for completion and review, but are
- * not product locales until the complete DiskLizard surface is translated.
- */
+/** DiskLizard's beta ships English only. Additional locales return English until complete catalogs exist. */
 export const DISKLIZARD_RELEASE_LOCALES = ["en"] as const
 export type DiskLizardReleaseLocale =
   (typeof DISKLIZARD_RELEASE_LOCALES)[number]
@@ -82,159 +14,14 @@ export function resolveDiskLizardReleaseLocale(
   return DISKLIZARD_RELEASE_LOCALE
 }
 
-export const DESKTOP_NATIVE_LABELS: Record<DesktopNativeLocale, string> = {
-  en: "English",
-  zh: "简体中文",
-  zht: "繁體中文",
-  ko: "한국어",
-  de: "Deutsch",
-  es: "Español",
-  fr: "Français",
-  da: "Dansk",
-  ja: "日本語",
-  pl: "Polski",
-  ru: "Русский",
-  uk: "Українська",
-  bs: "Bosanski",
-  ar: "العربية",
-  no: "Norsk",
-  br: "Português (Brasil)",
-  th: "ไทย",
-  tr: "Türkçe",
-  hi: "हिन्दी",
-  nl: "Nederlands",
-  id: "Bahasa Indonesia",
-  vi: "Tiếng Việt",
-  it: "Italiano",
-  ur: "اردو",
-  pa: "پنجابی",
-  az: "Azərbaycanca",
-  fi: "Suomi",
-  sv: "Svenska",
-  am: "አማርኛ",
-  bg: "Български",
-  bn: "বাংলা",
-  ca: "Català",
-  cs: "Čeština",
-  dv: "ދިވެހި",
-  dz: "རྫོང་ཁ",
-  el: "Ελληνικά",
-  et: "Eesti",
-  fa: "فارسی",
-  fo: "Føroyskt",
-  hr: "Hrvatski",
-  hu: "Magyar",
-  hy: "Հայերեն",
-  is: "Íslenska",
-  ka: "ქართული",
-  km: "ខ្មែរ",
-  lo: "ລາວ",
-  lt: "Lietuvių",
-  lv: "Latviešu",
-  mk: "Македонски",
-  mn: "Монгол",
-  ms: "Bahasa Melayu",
-  my: "မြန်မာ",
-  ne: "नेपाली",
-  ro: "Română",
-  si: "සිංහල",
-  sk: "Slovenčina",
-  sl: "Slovenščina",
-  sq: "Shqip",
-  sr: "Српски",
-  tg: "Тоҷикӣ",
-  tk: "Türkmençe",
-  uz: "Oʻzbekcha",
-}
-
 export const DESKTOP_NATIVE_LOCALE_TAGS: Record<DesktopNativeLocale, string> = {
   en: "en",
-  zh: "zh-Hans",
-  zht: "zh-Hant",
-  ko: "ko",
-  de: "de",
-  es: "es",
-  fr: "fr",
-  da: "da",
-  ja: "ja",
-  pl: "pl",
-  ru: "ru",
-  uk: "uk",
-  bs: "bs",
-  ar: "ar",
-  no: "nb-NO",
-  br: "pt-BR",
-  th: "th",
-  tr: "tr",
-  hi: "hi-IN",
-  nl: "nl-NL",
-  id: "id-ID",
-  vi: "vi-VN",
-  it: "it-IT",
-  ur: "ur-PK",
-  pa: "pa-Arab-PK",
-  az: "az-Latn-AZ",
-  fi: "fi-FI",
-  sv: "sv-SE",
-  am: "am-ET",
-  bg: "bg-BG",
-  bn: "bn-BD",
-  ca: "ca-AD",
-  cs: "cs-CZ",
-  dv: "dv-MV",
-  dz: "dz-BT",
-  el: "el-GR",
-  et: "et-EE",
-  fa: "fa-IR",
-  fo: "fo-FO",
-  hr: "hr-HR",
-  hu: "hu-HU",
-  hy: "hy-AM",
-  is: "is-IS",
-  ka: "ka-GE",
-  km: "km-KH",
-  lo: "lo-LA",
-  lt: "lt-LT",
-  lv: "lv-LV",
-  mk: "mk-MK",
-  mn: "mn-MN",
-  ms: "ms-MY",
-  my: "my-MM",
-  ne: "ne-NP",
-  ro: "ro-RO",
-  si: "si-LK",
-  sk: "sk-SK",
-  sl: "sl-SI",
-  sq: "sq-AL",
-  sr: "sr-Cyrl-RS",
-  tg: "tg-Cyrl-TJ",
-  tk: "tk-Latn-TM",
-  uz: "uz-Latn-UZ",
 }
 
 export function detectDesktopNativeLocale(
-  languages: readonly string[]
+  _languages: readonly string[]
 ): DesktopNativeLocale {
-  for (const language of languages) {
-    const source = locale(language)
-    if (!source) continue
-    if (["no", "nb", "nn"].includes(source.language)) return "no"
-    const match = DESKTOP_NATIVE_LOCALES.find((candidate) => {
-      const target = locale(DESKTOP_NATIVE_LOCALE_TAGS[candidate])
-      return (
-        target?.language === source.language &&
-        compatibleScript(target.script, source.script)
-      )
-    })
-    if (match) return match
-  }
   return "en"
-}
-
-/** CLDR may maximize Pakistani Punjabi to Nastaliq (`Aran`), a child of Arabic script. */
-function compatibleScript(target?: string, source?: string) {
-  if (target === source) return true
-  return target === "Arab" && source === "Aran"
 }
 
 export function desktopNativePluralCategories(locale: DesktopNativeLocale) {
@@ -243,41 +30,24 @@ export function desktopNativePluralCategories(locale: DesktopNativeLocale) {
   ).resolvedOptions().pluralCategories
 }
 
-function locale(value: string) {
-  try {
-    return new Intl.Locale(value).maximize()
-  } catch {
-    return undefined
-  }
-}
-
 export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.menu.app": "DiskLizard",
   "desktop.menu.file": "File",
   "desktop.menu.edit": "Edit",
   "desktop.menu.view": "View",
-  "desktop.menu.go": "Go",
   "desktop.menu.window": "Window",
   "desktop.menu.help": "Help",
   "desktop.menu.checkForUpdates": "Check for Updates...",
-  "desktop.menu.settings": "Settings",
   "desktop.menu.reloadWebview": "Reload Webview",
   "desktop.menu.restart": "Restart",
   "desktop.menu.exportLogs": "Export Logs...",
-  "desktop.menu.newSession": "New Session",
-  "desktop.menu.openProject": "Open Project...",
-  "desktop.menu.newWindow": "New Window",
   "desktop.menu.closeWindow": "Close Window",
   "desktop.menu.undo": "Undo",
   "desktop.menu.redo": "Redo",
   "desktop.menu.cut": "Cut",
   "desktop.menu.copy": "Copy",
   "desktop.menu.paste": "Paste",
-  "desktop.menu.delete": "Delete",
   "desktop.menu.selectAll": "Select All",
-  "desktop.menu.toggleSidebar": "Toggle Sidebar",
-  "desktop.menu.toggleTerminal": "Toggle Terminal",
-  "desktop.menu.toggleFileTree": "Toggle File Tree",
   "desktop.menu.reload": "Reload",
   "disk.common.rescan": "Rescan",
   "desktop.menu.toggleDeveloperTools": "Toggle Developer Tools",
@@ -285,19 +55,8 @@ export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.menu.zoomIn": "Zoom In",
   "desktop.menu.zoomOut": "Zoom Out",
   "desktop.menu.toggleFullScreen": "Toggle Full Screen",
-  "desktop.menu.back": "Back",
-  "desktop.menu.forward": "Forward",
-  "desktop.menu.previousSession": "Previous Session",
-  "desktop.menu.nextSession": "Next Session",
-  "desktop.menu.previousProject": "Previous Project",
-  "desktop.menu.nextProject": "Next Project",
   "desktop.menu.minimize": "Minimize",
   "desktop.menu.maximize": "Maximize",
-  "desktop.menu.documentation": "DiskLizard Documentation",
-  "desktop.menu.supportForum": "Support Forum",
-  "desktop.menu.shareFeedback": "Share Feedback",
-  "desktop.menu.reportBug": "Report a Bug",
-  "desktop.menu.ariaLabel": "DiskLizard menu",
 
   "desktop.updater.dialog.checkFailed.message": "Update check failed.",
   "desktop.updater.dialog.checkFailed.title": "Update Error",
@@ -329,42 +88,6 @@ export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.recovery.unknown": "<unknown>",
 
   "desktop.dialog.chooseFolder": "Scan Folder...",
-  "desktop.dialog.chooseFile": "Choose a file",
-  "desktop.dialog.saveFile": "Save file",
-  "desktop.dialog.files": "Files",
-  "desktop.server.local": "Local Server",
-
-  "desktop.wsl.error.windowsOnly": "WSL is only available on Windows",
-  "desktop.wsl.error.unavailable": "WSL is unavailable",
-  "desktop.wsl.error.listInstalled": "Failed to list installed WSL distros",
-  "desktop.wsl.error.listOnline": "Failed to list online WSL distros",
-  "desktop.wsl.error.executeDistro": "Cannot execute commands in distro",
-  "desktop.wsl.error.installWsl": "WSL installation failed",
-  "desktop.wsl.error.installDistro": "Failed to install distro: {{distro}}",
-  "desktop.wsl.error.installOpencode": "DiskLizard installation failed",
-  "desktop.wsl.error.alreadyAdded": "{{distro}} is already added",
-  "desktop.wsl.error.opencodeMissing":
-    "DiskLizard is not installed in this distro",
-  "desktop.wsl.error.opencodeCannotRun":
-    "DiskLizard is installed but could not run",
-  "desktop.wsl.error.opencodeNotInstalled":
-    "DiskLizard is not installed in {{distro}}",
-  "desktop.wsl.error.updateVersion":
-    "DiskLizard update finished but {{distro}} still reports {{installed}}; expected {{expected}}",
-  "desktop.wsl.error.noVersion": "no version",
-  "desktop.wsl.error.serverExited":
-    "WSL server exited after startup (code={{code}} signal={{signal}})",
-  "desktop.wsl.error.serverExitedBeforeHealthy":
-    "WSL server exited before becoming healthy (code={{code}} signal={{signal}}){{output}}",
-  "desktop.wsl.error.healthTimeout":
-    "Sidecar for {{distro}} health check timed out after {{timeout}}ms",
-  "desktop.wsl.error.commandTimeout":
-    "{{command}} {{args}} timed out after {{timeout}}ms",
-  "desktop.wsl.error.failedPort": "Failed to get port",
-
-  "desktop.picker.error.notSelected": "File was not selected by the picker",
-  "desktop.picker.error.sizeLimit":
-    "Selected attachments exceed the {{limit}} MB limit",
 } as const
 
 export type DesktopNativeKey = keyof typeof DESKTOP_NATIVE_ENGLISH
@@ -385,15 +108,8 @@ export function createDesktopNativeBundle(
 ): DesktopNativeBundle {
   return {
     locale,
-    // The inherited locale files still contain the former product name in a
-    // few native-shell strings. Product branding is not linguistic content,
-    // so normalize it at the standalone bundle boundary while retaining the
-    // surrounding translation.
     messages: Object.fromEntries(
-      DESKTOP_NATIVE_KEYS.map((key) => [
-        key,
-        translate(key).replace(/open[\s_-]*code/giu, "DiskLizard"),
-      ])
+      DESKTOP_NATIVE_KEYS.map((key) => [key, translate(key)])
     ) as DesktopNativeMessages,
   }
 }

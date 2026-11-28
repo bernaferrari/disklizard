@@ -17,13 +17,8 @@ export const APP_NAMES = {
   prod: PRODUCT_NAME,
 } as const satisfies Record<DesktopChannel, string>
 
-/**
- * DISKLIZARD_CHANNEL is the canonical build-time channel. OPENCODE_CHANNEL is
- * only a compatibility fallback for local builds that have not switched yet.
- */
-export function resolveDesktopChannel(channel: unknown, legacyChannel?: unknown): DesktopChannel {
-  const raw = channel ?? legacyChannel
-  return isDesktopChannel(raw) ? raw : "dev"
+export function resolveDesktopChannel(channel: unknown): DesktopChannel {
+  return isDesktopChannel(channel) ? channel : "dev"
 }
 
 function isDesktopChannel(value: unknown): value is DesktopChannel {

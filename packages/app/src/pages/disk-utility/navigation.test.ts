@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import type { DiskScanNode } from "./types"
-import { dict } from "@/i18n/en"
+import { DISK_LANGUAGE_TEXT } from "./runtime-language"
 import {
   buildCrumbs,
   describeStorageNode,
@@ -105,11 +105,15 @@ describe("shouldHandleDiskShortcut", () => {
 
 describe("scanAccessGuidance", () => {
   it("gives an actionable instruction for every supported desktop OS", () => {
-    expect(dict[scanAccessGuidance("macos")]).toContain(
+    expect(DISK_LANGUAGE_TEXT[scanAccessGuidance("macos")]).toContain(
       "macOS privacy access may also apply"
     )
-    expect(dict[scanAccessGuidance("windows")]).toContain("account with access")
-    expect(dict[scanAccessGuidance("linux")]).toContain("mount permissions")
+    expect(DISK_LANGUAGE_TEXT[scanAccessGuidance("windows")]).toContain(
+      "account with access"
+    )
+    expect(DISK_LANGUAGE_TEXT[scanAccessGuidance("linux")]).toContain(
+      "mount permissions"
+    )
   })
 })
 

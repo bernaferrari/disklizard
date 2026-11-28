@@ -23,10 +23,10 @@ describe("desktop product identity", () => {
   })
 
   test("uses DISKLIZARD_CHANNEL before the legacy channel", () => {
-    expect(resolveDesktopChannel("beta", "prod")).toBe("beta")
-    expect(resolveDesktopChannel(undefined, "prod")).toBe("prod")
-    expect(resolveDesktopChannel("unknown", "beta")).toBe("dev")
-    expect(resolveDesktopChannel(undefined, "latest")).toBe("dev")
+    expect(resolveDesktopChannel("beta")).toBe("beta")
+    expect(resolveDesktopChannel("prod")).toBe("prod")
+    expect(resolveDesktopChannel("unknown")).toBe("dev")
+    expect(resolveDesktopChannel(undefined)).toBe("dev")
   })
 
   test("uses dev identity for unpackaged runs and isolates the beta feed", () => {

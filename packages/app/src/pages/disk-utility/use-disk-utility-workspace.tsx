@@ -35,10 +35,7 @@ import { useReviewCollection } from "./use-review-collection"
 import { useScanBaseline } from "./use-scan-baseline"
 import { useResolvedColorScheme } from "@/components/dl/theme"
 import { showToast } from "@/components/dl/toast"
-import type {
-  DragEvent as ReactDragEvent,
-  MouseEvent as ReactMouseEvent,
-} from "react"
+import type { MouseEvent as ReactMouseEvent } from "react"
 import {
   startTransition,
   useCallback,
@@ -50,6 +47,7 @@ import {
 } from "react"
 import { useDiskBrowseHistory } from "./use-disk-browse-history"
 import { useDiskPreview } from "./use-disk-preview"
+import { useScanDrop } from "./use-scan-drop"
 import {
   chooseFolderAndScan,
   DISK_CHOOSE_FOLDER_COMMAND,
@@ -286,7 +284,6 @@ export function useDiskUtilityWorkspace() {
     applyDeletedNodes: (removed) => live.current.applyDeletedNodes(removed),
     openTrash,
   })
-  const [dropActive, setDropActive] = useState(false)
   const [contextMenu, setContextMenu] = useState<{
     node: DiskScanNode
     x: number
@@ -327,7 +324,6 @@ export function useDiskUtilityWorkspace() {
   )
   const { handleEntryKeyDown } = keyboard
   const lastWatchErrorRef = useRef<string | undefined>(undefined)
-  const dragDepthRef = useRef(0)
   const selectionAnnouncementTimerRef = useRef<
     ReturnType<typeof setTimeout> | undefined
   >(undefined)
@@ -617,9 +613,10 @@ export function useDiskUtilityWorkspace() {
     () =>
       buildCleanupSummary({
         developerItems,
-        suggestions: physicalCloneAccountingUncertain || indexFilter.lens === "all"
-          ? []
-          : investigation.recommendations().buckets,
+        suggestions:
+          physicalCloneAccountingUncertain || indexFilter.lens === "all"
+            ? []
+            : investigation.recommendations().buckets,
         os: platform.os,
         canModify: canModifyNode,
         isEligible: isSmartCleanupEligible,
@@ -1430,7 +1427,13 @@ export function useDiskUtilityWorkspace() {
   function openSearch() {
     setSearchOpen(true)
     requestAnimationFrame(() =>
-      document.getElementById(cleanupWorkspace ? "disklizard-cleanup-search" : "disklizard-scan-search")?.focus()
+      document
+        .getElementById(
+          cleanupWorkspace
+            ? "disklizard-cleanup-search"
+            : "disklizard-scan-search"
+        )
+        ?.focus()
     )
   }
 
@@ -1983,52 +1986,6 @@ export function useDiskUtilityWorkspace() {
     return () => cancelCollectionDrag()
   }, [view, scanMode, indexFilter.lens, canvasEl])
 
-  function onDragEnter(event: ReactDragEvent) {
-    if (activeDialog || !event.dataTransfer?.types.includes("Files")) return
-    event.preventDefault()
-    dragDepthRef.current++
-    setDropActive(true)
-  }
-
-  function onDragOver(event: ReactDragEvent) {
-    if (!event.dataTransfer?.types.includes("Files")) return
-    event.preventDefault()
-    event.dataTransfer.dropEffect = "copy"
-  }
-
-  function onDragLeave(event: ReactDragEvent) {
-    if (!event.dataTransfer?.types.includes("Files")) return
-    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
-    if (dragDepthRef.current === 0) setDropActive(false)
-  }
-
-  async function onDrop(event: ReactDragEvent) {
-    event.preventDefault()
-    dragDepthRef.current = 0
-    setDropActive(false)
-    if (activeDialog) return
-    const file = event.dataTransfer?.files.item(0)
-    const path = file && platform.getPathForFile?.(file)
-    if (!file || !path) {
-      showToast({
-        variant: "error",
-        title: language.t("disk.toast.readDroppedFailed"),
-      })
-      return
-    }
-    // Scans run in parallel now, so every dropped folder gets its own job
-    // (the shared limit explains itself if there are too many).
-    for (const dropped of Array.from(event.dataTransfer?.files ?? [])) {
-      const droppedPath = platform.getPathForFile?.(dropped)
-      if (!droppedPath) continue
-      startFolderScan(
-        droppedPath,
-        dropped.name || droppedPath.split(/[/\\]/).pop() || droppedPath,
-        driveForPath(droppedPath, drives, platform.os)
-      )
-    }
-  }
-
   // Shortcuts popover: Escape and any outside pointer press dismiss it.
   function closeShortcutsPopover() {
     if (!shortcutsDetailsRef.current) return
@@ -2211,6 +2168,15 @@ export function useDiskUtilityWorkspace() {
           : previewView.mounted
             ? "preview"
             : null
+
+  const { dropActive, onDragEnter, onDragOver, onDragLeave, onDrop } =
+    useScanDrop({
+      activeDialog,
+      platform,
+      language,
+      drives,
+      startFolderScan,
+    })
 
   useEffect(() => {
     if (!activeDialog) return undefined

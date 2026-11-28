@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Shared disk space map — fast scanner + viz primitives for Desktop & TUI",
+  "description": "Shared disk space map \u2014 fast scanner + viz primitives for Desktop & TUI",
   "exports": {
     ".": "./src/index.ts",
     "./scan": "./src/scan.ts",
@@ -14,7 +14,11 @@
     "./tui": "./src/tui/app.ts",
     "./cli": "./src/cli.ts",
     "./backend": "./src/backend.ts",
-    "./native": "./src/native.ts"
+    "./native": "./src/native.ts",
+    "./browser": "./src/browser.ts",
+    "./types": "./src/types.ts",
+    "./developer-artifacts": "./src/developer-artifacts.ts",
+    "./classification-corpus.json": "./src/classification-corpus.json"
   },
   "bin": {
     "disklizard": "./bin/disklizard.ts"

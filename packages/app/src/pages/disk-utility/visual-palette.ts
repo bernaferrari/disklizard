@@ -24,17 +24,12 @@ function inSrgb(lightness: number, chroma: number, hue: number) {
   ].every((channel) => channel >= 0 && channel <= 1)
 }
 
-function gamutTone(
-  L: number,
-  hue: number,
-  chromaFraction = 0.76
-) {
+function gamutTone(L: number, hue: number, chromaFraction = 0.76) {
   let low = 0
   let high = 0.3
   for (let step = 0; step < 20; step++) {
     const mid = (low + high) / 2
-    if (inSrgb(L, mid, hue))
-      low = mid
+    if (inSrgb(L, mid, hue)) low = mid
     else high = mid
   }
   return { L, C: Math.floor(low * chromaFraction * 1000) / 1000 }

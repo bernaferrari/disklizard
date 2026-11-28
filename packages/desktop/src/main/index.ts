@@ -17,7 +17,6 @@ import {
   setDockIcon,
   restoreMainWindows,
 } from "./windows"
-import { cleanupStoreFiles } from "./store-cleanup"
 import { setNativeTranslations } from "./native-translations"
 import { resolvePackagedSmokeConfig } from "./packaged-smoke"
 
@@ -77,9 +76,6 @@ async function main() {
   setRelaunchHandler(relaunch)
 
   await app.whenReady()
-  await cleanupStoreFiles(app.getPath("userData")).catch((error) => {
-    logger.warn("failed to clean scoped store files", error)
-  })
   registerRendererProtocol()
   setDockIcon()
 

@@ -6,7 +6,6 @@ interface ImportMetaEnv {
   /** Enables the destructive-to-normal-startup packaged smoke entry only in an explicit CI fixture build. */
   readonly DISKLIZARD_PACKAGED_SMOKE?: string
   /** Compatibility for desktop bundles built before DISKLIZARD_CHANNEL. */
-  readonly OPENCODE_CHANNEL?: string
 }
 
 interface ImportMeta {

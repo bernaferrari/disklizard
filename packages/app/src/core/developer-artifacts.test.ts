@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test"
-import corpus from "./classification-corpus.json"
+import corpus from "@disklizard/core/classification-corpus.json"
 import {
   DEFAULT_DEVELOPER_ARTIFACT_INVENTORY_MAX_ITEMS,
   MAX_DEVELOPER_ARTIFACT_INVENTORY_MAX_ITEMS,
   classifyDeveloperArtifact,
   normalizeDeveloperArtifactInventoryOptions,
-} from "./developer-artifacts"
+} from "@disklizard/core/developer-artifacts"
 describe("developer artifact inventory rules", () => {
   test("keeps a conventional name at review until local evidence corroborates it", () => {
     // A basename match justifies discovery, not verified disposability.

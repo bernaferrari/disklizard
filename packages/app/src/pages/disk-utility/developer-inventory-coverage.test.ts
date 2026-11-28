@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import type { DeveloperArtifactInventory } from "@/core"
+import type { DeveloperArtifactInventory } from "@disklizard/core/browser"
 import {
   developerInventoryCoverage,
   developerInventoryIssueRows,

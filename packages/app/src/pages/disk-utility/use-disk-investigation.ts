@@ -93,14 +93,20 @@ export function useDiskInvestigation({
   )
   const reclaim = useMemo(
     (): ReclaimSummary =>
-      (physicalCloneAccountingUncertain || indexFilter.lens !== "recommendations")
+      physicalCloneAccountingUncertain || indexFilter.lens !== "recommendations"
         ? EMPTY_RECLAIM
         : actionableReclaimSummary(
             investigation.recommendations(),
             platform.os,
             cleanupLocks
           ),
-    [physicalCloneAccountingUncertain, investigation, cleanupLocks, os, indexFilter.lens]
+    [
+      physicalCloneAccountingUncertain,
+      investigation,
+      cleanupLocks,
+      os,
+      indexFilter.lens,
+    ]
   )
   const developer = () => investigation.developer()
   const developerAge = useMemo(

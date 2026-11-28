@@ -27,14 +27,13 @@ async function exclusiveRendererPort(start = 5173) {
 const packagedSmoke = process.env.DISKLIZARD_PACKAGED_SMOKE === "1"
 const channel = packagedSmoke
   ? "dev"
-  : resolveDesktopChannel(process.env.DISKLIZARD_CHANNEL, process.env.OPENCODE_CHANNEL)
+  : resolveDesktopChannel(process.env.DISKLIZARD_CHANNEL)
 const releaseRepository = packagedSmoke ? undefined : resolvePublicReleaseRepository(process.env)
 
 export default defineConfig({
   main: {
     define: {
       "import.meta.env.DISKLIZARD_CHANNEL": JSON.stringify(channel),
-      "import.meta.env.OPENCODE_CHANNEL": JSON.stringify(channel),
       "import.meta.env.DISKLIZARD_RELEASE_OWNER": JSON.stringify(releaseRepository?.owner ?? ""),
       "import.meta.env.DISKLIZARD_RELEASE_REPO": JSON.stringify(releaseRepository?.repo ?? ""),
       "import.meta.env.DISKLIZARD_RELEASE_PUBLIC": JSON.stringify(releaseRepository ? "true" : ""),

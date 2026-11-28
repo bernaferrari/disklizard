@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { canDeletePath, deletionBlockReason } from "./safety"
+import { canDeletePath, deletionBlockReason } from "@disklizard/core/safety"
 
 describe("deletion safety", () => {
   it("blocks filesystem roots, relative paths, and traversal", () => {

@@ -1,4 +1,4 @@
-import type { DeveloperArtifactInventory } from "@/core"
+import type { DeveloperArtifactInventory } from "@disklizard/core/browser"
 import { diskLanguagePlural, diskLanguageText } from "./runtime"
 
 type InventoryIssueRow = { label: string; count: number; paths: string[] }

@@ -47,17 +47,22 @@ test("a retained volume map opens from View and offers Re-scan in its menu", asy
         </DiskLizardRuntime>
       )
     })
-    const view = host.querySelector<HTMLButtonElement>("[data-disk-primary-action]")
+    const view = host.querySelector<HTMLButtonElement>(
+      "[data-disk-primary-action]"
+    )
     expect(view?.textContent).toBe("View")
     expect(host.textContent).toContain("Map ready")
     await act(async () => view?.click())
     expect(views).toBe(1)
     expect(scans).toBe(0)
 
-    const menu = host.querySelector<HTMLButtonElement>('[aria-label="Volume actions"]')
+    const menu = host.querySelector<HTMLButtonElement>(
+      '[aria-label="Volume actions"]'
+    )
     await act(async () => menu?.click())
-    const rescan = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")]
-      .find((item) => item.textContent?.includes("Re-scan"))
+    const rescan = [
+      ...document.querySelectorAll<HTMLElement>("[role=menuitem]"),
+    ].find((item) => item.textContent?.includes("Re-scan"))
     expect(rescan).toBeDefined()
     await act(async () => rescan?.click())
     expect(scans).toBe(1)

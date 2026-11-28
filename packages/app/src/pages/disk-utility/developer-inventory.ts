@@ -1,7 +1,7 @@
 import type {
   DeveloperArtifact,
   DeveloperArtifactDirectoryIdentity,
-} from "@/core"
+} from "@disklizard/core/browser"
 import type { DiskScanNode } from "./types"
 
 /**

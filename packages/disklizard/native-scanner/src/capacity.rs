@@ -23,6 +23,7 @@ pub fn available(path: &str) -> Option<i64> {
         fn CFNumberGetTypeID() -> usize;
         fn CFRelease(value: Ref);
     }
+    // SAFETY: FFI arguments reference valid memory for the duration of the call, and the OS result is checked before dependent state is used.
     unsafe {
         let url = CFURLCreateFromFileSystemRepresentation(
             std::ptr::null(),

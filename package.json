@@ -23,27 +23,13 @@
       "packages/disklizard"
     ],
     "catalog": {
-      "@axe-core/playwright": "4.13.0",
-      "@pierre/diffs": "1.2.10",
       "@playwright/test": "1.63.0",
-      "@sentry/vite-plugin": "4.6.0",
-      "@shikijs/stream": "4.2.0",
       "@tailwindcss/vite": "4.3.3",
       "@tsconfig/bun": "1.0.11",
-      "@tsconfig/node22": "22.0.2",
       "@types/bun": "1.4.2",
-      "@types/luxon": "3.7.1",
       "@types/node": "26.6.2",
       "@typescript/native-preview": "7.0.0-dev.20260707.2",
-      "diff": "8.0.3",
-      "fuzzysort": "3.1.0",
-      "luxon": "3.6.1",
-      "marked": "18.0.7",
-      "marked-shiki": "1.2.1",
-      "remeda": "2.26.0",
-      "remend": "1.3.0",
-      "shiki": "4.2.0",
-      "tailwindcss": "4.1.11",
+      "tailwindcss": "4.3.3",
       "typescript": "7.0.2",
       "vite": "7.3.6"
     }

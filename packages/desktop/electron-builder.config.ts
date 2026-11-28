@@ -22,12 +22,11 @@ const inertAfterRemove = path.join(packageDir, "resources", "linux-after-remove.
 // This mode is intentionally opt-in. It exists only for CI/local unpacked-app
 // smoke tests, where release credentials must never be discovered or used.
 const packagedSmoke = process.env.DISKLIZARD_PACKAGED_SMOKE === "1"
-// OPENCODE_CHANNEL remains a strict compatibility input. Feed names such as
-// `latest` are not build identities and therefore fail closed to `dev`.
+// Unknown channel values fail closed to `dev`.
 // A smoke artifact is always a dev build, even in a release-configured shell.
 const channel: DesktopChannel = packagedSmoke
   ? "dev"
-  : resolveDesktopChannel(process.env.DISKLIZARD_CHANNEL, process.env.OPENCODE_CHANNEL)
+  : resolveDesktopChannel(process.env.DISKLIZARD_CHANNEL)
 const windowsPublisherName = packagedSmoke
   ? undefined
   : resolveWindowsPublisherName(process.env.DISKLIZARD_WINDOWS_PUBLISHER_NAME)

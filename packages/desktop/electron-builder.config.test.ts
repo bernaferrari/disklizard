@@ -9,7 +9,7 @@ const channels = [
 ] as const
 
 for (const channel of channels) {
-  test(`uses one standalone desktop identity for ${channel.channel}`, async () => {
+  test.serial(`uses one standalone desktop identity for ${channel.channel}`, async () => {
     const previous = process.env.DISKLIZARD_CHANNEL
     process.env.DISKLIZARD_CHANNEL = channel.channel
 
@@ -36,7 +36,7 @@ for (const channel of channels) {
   })
 }
 
-test("publishes only when a public release repository is explicitly configured", async () => {
+test.serial("publishes only when a public release repository is explicitly configured", async () => {
   const previous = {
     channel: process.env.DISKLIZARD_CHANNEL,
     owner: process.env.DISKLIZARD_RELEASE_OWNER,
@@ -101,14 +101,12 @@ test("publishes only when a public release repository is explicitly configured",
   }
 })
 
-test("uses the same strict channel identity in the bundle and package configs", async () => {
+test.serial("uses the same strict channel identity in the bundle and package configs", async () => {
   const previous = {
     channel: process.env.DISKLIZARD_CHANNEL,
-    legacy: process.env.OPENCODE_CHANNEL,
   }
   try {
     delete process.env.DISKLIZARD_CHANNEL
-    process.env.OPENCODE_CHANNEL = "latest"
     const [builderModule, viteModule] = await Promise.all([
       import("./electron-builder.config.ts?channel-parity=builder"),
       import("./electron.vite.config.ts?channel-parity=vite"),
@@ -118,16 +116,14 @@ test("uses the same strict channel identity in the bundle and package configs", 
 
     expect(builder.appId).toBe("io.github.bernaferrari.disklizard.dev")
     expect(vite.main?.define?.["import.meta.env.DISKLIZARD_CHANNEL"]).toBe(JSON.stringify("dev"))
-    expect(vite.main?.define?.["import.meta.env.OPENCODE_CHANNEL"]).toBe(JSON.stringify("dev"))
+    expect(vite.main?.define?.["import.meta.env.OPENCODE_CHANNEL"]).toBeUndefined()
   } finally {
     if (previous.channel === undefined) delete process.env.DISKLIZARD_CHANNEL
     else process.env.DISKLIZARD_CHANNEL = previous.channel
-    if (previous.legacy === undefined) delete process.env.OPENCODE_CHANNEL
-    else process.env.OPENCODE_CHANNEL = previous.legacy
   }
-})
+}, 30_000)
 
-test("refuses a public update feed without an exact Windows certificate publisher DN", async () => {
+test.serial("refuses a public update feed without an exact Windows certificate publisher DN", async () => {
   const previous = {
     channel: process.env.DISKLIZARD_CHANNEL,
     repo: process.env.DISKLIZARD_RELEASE_REPO,
@@ -167,7 +163,7 @@ test("refuses a public update feed without an exact Windows certificate publishe
   }
 })
 
-test("packages only DiskLizard release resources and excludes built source maps", async () => {
+test.serial("packages only DiskLizard release resources and excludes built source maps", async () => {
   const previous = process.env.DISKLIZARD_CHANNEL
   process.env.DISKLIZARD_CHANNEL = "prod"
 
@@ -183,7 +179,7 @@ test("packages only DiskLizard release resources and excludes built source maps"
   expect(config.rpm?.fpm).not.toContainEqual(expect.stringContaining("opencode-desktop.desktop"))
 })
 
-test("disables signing and notarization only for the explicit packaged smoke mode", async () => {
+test.serial("disables signing and notarization only for the explicit packaged smoke mode", async () => {
   const previous = process.env.DISKLIZARD_PACKAGED_SMOKE
 
   try {
@@ -225,7 +221,7 @@ test("disables signing and notarization only for the explicit packaged smoke mod
   }
 })
 
-test("forces a public-release shell into a non-publishing dev smoke artifact", async () => {
+test.serial("forces a public-release shell into a non-publishing dev smoke artifact", async () => {
   const keys = [
     "DISKLIZARD_CHANNEL",
     "DISKLIZARD_PACKAGED_SMOKE",

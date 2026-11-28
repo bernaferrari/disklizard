@@ -1,4 +1,4 @@
-import type { DeveloperArtifact } from "@/core"
+import type { DeveloperArtifact } from "@disklizard/core/browser"
 import type { DiskScanNode } from "@/pages/disk-utility/types"
 import { captureBaseline } from "@/pages/disk-utility/scan-baseline"
 
