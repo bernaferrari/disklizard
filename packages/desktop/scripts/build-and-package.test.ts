@@ -5,14 +5,13 @@ import { packageEnvironment } from "./build-and-package"
 
 describe("atomic desktop packaging", () => {
   test("freezes one resolved channel across build and package subprocesses", () => {
-    const source = { DISKLIZARD_CHANNEL: "prod", OPENCODE_CHANNEL: "beta", KEEP: "value" }
+    const source = { DISKLIZARD_CHANNEL: "prod", KEEP: "value" }
     const environment = packageEnvironment(source)
     source.DISKLIZARD_CHANNEL = "dev"
 
-    expect(environment).toEqual({ DISKLIZARD_CHANNEL: "prod", OPENCODE_CHANNEL: "prod", KEEP: "value" })
+    expect(environment).toEqual({ DISKLIZARD_CHANNEL: "prod", KEEP: "value" })
     expect(packageEnvironment({ DISKLIZARD_CHANNEL: "invalid" })).toMatchObject({
       DISKLIZARD_CHANNEL: "dev",
-      OPENCODE_CHANNEL: "dev",
     })
   })
 

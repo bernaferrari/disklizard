@@ -259,7 +259,7 @@ export function VolumeRow(props: {
           aria-valuenow={scanning ? Math.floor(props.job?.pct ?? 0) : undefined}
         >
           <div
-            className="dl-volume-bar-fill h-full rounded-[inherit] transition-[width] duration-300 ease-out"
+            className="dl-volume-bar-fill h-full rounded-[inherit] transition-transform duration-300 ease-out"
             data-settled={canView ? "" : undefined}
             data-scanning={scanning ? "" : undefined}
             style={{
@@ -507,7 +507,7 @@ export function FolderJobRow(props: {
           aria-valuenow={scanning ? Math.floor(job.pct) : undefined}
         >
           <div
-            className="dl-volume-bar-fill h-full rounded-[inherit] transition-[width] duration-300 ease-out"
+            className="dl-volume-bar-fill h-full rounded-[inherit] transition-transform duration-300 ease-out"
             data-scanning={scanning ? "" : undefined}
             style={{
               // Folders have no known total; a running scan shows a live

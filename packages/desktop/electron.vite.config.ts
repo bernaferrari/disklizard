@@ -90,6 +90,7 @@ const require = __cjs_mod__.createRequire(import.meta.url);
     resolve: { alias: { "@": fileURLToPath(new URL("../app/src", import.meta.url)) } },
     root: "src/renderer",
     build: {
+      minify: true,
       sourcemap: true,
       rollupOptions: {
         input: {

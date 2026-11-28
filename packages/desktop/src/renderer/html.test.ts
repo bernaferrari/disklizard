@@ -33,7 +33,7 @@ describe("electron renderer html", () => {
 
       test("keeps the theme preload external so the packaged CSP permits it", async () => {
         const content = await html(name)
-        expect(content).toContain('<script id="oc-theme-preload-script" src="./oc-theme-preload.js"></script>')
+        expect(content).toContain('<script id="disklizard-theme-preload-script" src="./disklizard-theme-preload.js"></script>')
         const config = await Bun.file(join(root, "electron.vite.config.ts")).text()
         expect(config).not.toContain("diskLizardThemePreload")
         expect(config).not.toContain("transformIndexHtml")
@@ -62,16 +62,16 @@ describe("electron renderer html", () => {
  * interface, so the package owns both the asset and its location.
  */
 describe("electron vite publicDir", () => {
-  test("configured publicDir resolves to a directory with oc-theme-preload.js", async () => {
+  test("configured publicDir resolves to a directory with disklizard-theme-preload.js", async () => {
     const config = await Bun.file(join(root, "electron.vite.config.ts")).text()
     expect(config).toContain('host: "127.0.0.1"')
     expect(config).toContain("strictPort: true")
     expect(config).toContain('portAcceptsExclusiveBind(port, "0.0.0.0")')
     expect(config).toContain("../app/public")
     expect(existsSync(diskLizardPublicDir)).toBe(true)
-    expect(existsSync(join(diskLizardPublicDir, "oc-theme-preload.js"))).toBe(true)
-    expect(readdirSync(diskLizardPublicDir)).toContain("oc-theme-preload.js")
-    const preload = readFileSync(join(diskLizardPublicDir, "oc-theme-preload.js"), "utf8")
+    expect(existsSync(join(diskLizardPublicDir, "disklizard-theme-preload.js"))).toBe(true)
+    expect(readdirSync(diskLizardPublicDir)).toContain("disklizard-theme-preload.js")
+    const preload = readFileSync(join(diskLizardPublicDir, "disklizard-theme-preload.js"), "utf8")
     expect(preload).toContain("dataset.colorScheme")
     expect(preload).toContain("disklizard-color-scheme")
   })

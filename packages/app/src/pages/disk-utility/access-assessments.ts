@@ -2,6 +2,8 @@ import type { DiskPathAccess, DiskScanNode } from "./types"
 import { developerInventoryDeletePrecondition } from "./developer-inventory"
 
 export type AccessState = DiskPathAccess["state"] | "not-checked" | "checking"
+const MAX_ACCESS_OBSERVATIONS = 1024
+
 export type AccessAssessment = {
   path: string
   state: AccessState
@@ -74,6 +76,10 @@ export function createAccessAssessments(
     )
       return
     if (!check) return
+    // Rows can come and go in large inventories. Keep the scan-local
+    // observation cache and its pending IPC backlog bounded; entries beyond
+    // the cap simply remain "not checked" until inspected again.
+    if (!old && entries.size >= MAX_ACCESS_OBSERVATIONS) return
     const prior = old?.identity === identity ? old.assessment : undefined
     const entry: Entry = {
       identity,

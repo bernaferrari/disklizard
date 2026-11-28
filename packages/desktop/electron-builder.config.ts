@@ -59,7 +59,7 @@ const getBase = (appId: string): Configuration => ({
   extraMetadata: {
     desktopName: `${appId}.desktop`,
   },
-  files: ["out/**/*", "!out/**/*.map", "resources/**/*", "!resources/opencode-cli*"],
+  files: ["out/**/*", "!out/**/*.map", "resources/**/*"],
   extraResources: [
     {
       from: "native/",
@@ -67,8 +67,6 @@ const getBase = (appId: string): Configuration => ({
       filter: [
         "index.js",
         "index.d.ts",
-        "build/Release/mac_window.node",
-        "swift-build/**",
         "disklizard-scanner",
         "disklizard-scanner.exe",
       ],

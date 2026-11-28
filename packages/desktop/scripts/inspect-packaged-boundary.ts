@@ -8,7 +8,7 @@ const REQUIRED_ARCHIVE_ENTRIES = [
   "out/main/native-parse-worker.js",
   "out/preload/index.js",
   "out/renderer/index.html",
-  "out/renderer/oc-theme-preload.js",
+  "out/renderer/disklizard-theme-preload.js",
 ] as const
 
 function normalizedArchivePath(value: string) {
@@ -65,9 +65,9 @@ export function packagedContentViolations(input: {
     if (source.includes("@disklizard/core")) violations.push(`${name} bundle retains a bare @disklizard/core import`)
   }
   const themePreload = input.rendererHtml.match(
-    /<script\b[^>]*\bid=["']oc-theme-preload-script["'][^>]*><\/script>/i,
+    /<script\b[^>]*\bid=["']disklizard-theme-preload-script["'][^>]*><\/script>/i,
   )?.[0]
-  if (!themePreload || !/\bsrc=["']\.\/oc-theme-preload\.js["']/i.test(themePreload)) {
+  if (!themePreload || !/\bsrc=["']\.\/disklizard-theme-preload\.js["']/i.test(themePreload)) {
     violations.push("renderer must load the external self-hosted theme preload allowed by its CSP")
   }
   return [...new Set(violations)].sort()

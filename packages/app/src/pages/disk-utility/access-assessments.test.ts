@@ -64,3 +64,16 @@ test("requests have bounded concurrency and stale identity responses cannot over
   await settle()
   expect(store.get(node("/a", 2)).state).toBe("likely")
 })
+
+test("bounds retained observations and queued checks", () => {
+  const calls: string[] = []
+  const assessments = createAccessAssessments(async (path) => {
+    calls.push(path)
+    return { state: "likely" }
+  })
+  for (let index = 0; index < 1100; index += 1) {
+    assessments.request(node(`/bounded/${index}`))
+  }
+  expect(calls.length).toBeLessThanOrEqual(1024)
+  assessments.dispose()
+})

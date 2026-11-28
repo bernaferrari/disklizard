@@ -131,7 +131,6 @@ describe("packaged smoke runner contract", () => {
       }),
     ).toEqual({
       DISKLIZARD_CHANNEL: "dev",
-      OPENCODE_CHANNEL: "dev",
       DISKLIZARD_PACKAGED_SMOKE: "1",
       CSC_IDENTITY_AUTO_DISCOVERY: "false",
     })
@@ -156,9 +155,9 @@ describe("packaged smoke runner contract", () => {
       GH_TOKEN: "release-secret",
       CSC_LINK: "certificate",
     })
-    expect(options.env.GH_TOKEN).toBeUndefined()
-    expect(options.env.CSC_LINK).toBeUndefined()
-    expect(options.env.DISKLIZARD_CHANNEL).toBe("dev")
+    expect("GH_TOKEN" in options.env).toBe(false)
+    expect("CSC_LINK" in options.env).toBe(false)
+    expect(options.env).toMatchObject({ DISKLIZARD_CHANNEL: "dev" })
     expect(options).toMatchObject({
       executablePath: "/Applications/DiskLizard",
       args: [

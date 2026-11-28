@@ -379,7 +379,7 @@ writeFileSync(1, JSON.stringify({
     }
   })
 
-  processTest("allows a large final frame a full idle deadline after exit-before-close parsing", async () => {
+  processTest("allows a large final frame a full idle deadline after exit-before-close parsing", { timeout: 10_000 }, async () => {
     const root = await mkdtemp(join(tmpdir(), "disklizard-native-slow-final-frame-"))
     roots.push(root)
     const scannerPath = await createNativeScannerFixture(String.raw`

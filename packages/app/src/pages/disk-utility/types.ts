@@ -1,37 +1,14 @@
 import type {
-  ApfsSnapshotEvidence,
-  CloneAccounting,
-  CloneEvidence,
-  CloneMetadataCapability,
   DeveloperArtifact,
   DeveloperArtifactDirectoryIdentity,
-  DeveloperArtifactInventory,
   DeveloperArtifactInventoryOptions,
   DriveFacts,
-  SharedStorageEvidence,
+  DiskNode,
+  DriveInfo,
 } from "@disklizard/core/browser"
 
 /** Desktop disk utility (DiskLizard) — IPC from Electron main */
-export type DiskDriveInfo = {
-  path: string
-  name: string
-  label: string
-  total: number
-  free: number
-  used: number
-  type: "local" | "removable" | "network"
-  /** Filesystem reported by the operating system, when available. */
-  filesystem?: string
-  /** APFS containers share this free capacity across their volumes. */
-  available?: number
-  sharedFree?: number
-  /** APFS snapshots observed on this mounted volume. Their byte size is not reported reliably by macOS. */
-  snapshotCount?: number
-  purgeableSnapshotCount?: number
-  timeMachineSnapshotCount?: number
-  /** Bounded read-only APFS snapshot identities; no per-snapshot byte estimate is available. */
-  apfsSnapshots?: ApfsSnapshotEvidence[]
-}
+export type DiskDriveInfo = DriveInfo
 
 /** Fresh-delete proof used only by bounded deep developer-artifact records. */
 export type DiskDeveloperArtifactDeletePrecondition = {
@@ -122,35 +99,7 @@ export type DiskStorageDiagnostics = {
   locations: DiskStorageLocation[]
 }
 
-export type DiskScanNode = {
-  name: string
-  path: string
-  size: number
-  logicalSize?: number
-  modifiedAt?: number
-  hardLink?: "primary" | "secondary"
-  /** Filesystem clone evidence; it never changes the charged byte count. */
-  clone?: CloneEvidence
-  /** Exact full-clone charging is present only for groups completely observed in this scan. */
-  cloneAccounting?: CloneAccounting
-  /** Scan-root-only capability; absent or non-available means clone sharing was not fully assessed. */
-  cloneMetadata?: CloneMetadataCapability
-  /** Scan-root-only boundary; only `complete` permits physical reclaim estimates. */
-  sharedStorageEvidence?: SharedStorageEvidence
-  isDir: boolean
-  children: DiskScanNode[]
-  ext: string
-  isOther?: boolean
-  /** Exact number of direct entries represented by a synthetic `Other` bucket. */
-  otherCount?: number
-  isHidden?: boolean
-  isCollapsed?: boolean
-  signatures?: string[]
-  scanIssues?: { unreadableCount: number; samplePaths: string[] }
-  /** Root-only, opt-in deep developer artifact index outside the visual tree. */
-  developerArtifactInventory?: DeveloperArtifactInventory
-  _label?: string
-}
+export type DiskScanNode = DiskNode
 
 export type DiskScanProgress = {
   /** Estimated completed work, independent of allocated bytes. */

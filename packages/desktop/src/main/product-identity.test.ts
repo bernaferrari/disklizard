@@ -22,7 +22,7 @@ describe("desktop product identity", () => {
     expect(APP_PROTOCOL).toBe("disklizard")
   })
 
-  test("uses DISKLIZARD_CHANNEL before the legacy channel", () => {
+  test("resolves only the DiskLizard channel", () => {
     expect(resolveDesktopChannel("beta")).toBe("beta")
     expect(resolveDesktopChannel("prod")).toBe("prod")
     expect(resolveDesktopChannel("unknown")).toBe("dev")

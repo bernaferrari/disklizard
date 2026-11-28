@@ -44,7 +44,7 @@ async function writeRuntimeArchive(destination: string) {
     "out/main/native-parse-worker.js",
     "out/preload/index.js",
     "out/renderer/index.html",
-    "out/renderer/oc-theme-preload.js",
+    "out/renderer/disklizard-theme-preload.js",
   ]) {
     const target = path.join(source, entry)
     await mkdir(path.dirname(target), { recursive: true })

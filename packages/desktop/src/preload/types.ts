@@ -9,6 +9,8 @@ import type {
   DeveloperArtifactInventory,
   DeveloperArtifactInventoryOptions,
   DriveFacts,
+  DiskNode,
+  DriveInfo,
   SharedStorageEvidence,
 } from "@disklizard/core"
 import type { UpdaterState } from "../main/updater-controller"
@@ -25,52 +27,9 @@ export type TitlebarTheme = {
   mode: "light" | "dark"
   scheme?: "system" | "light" | "dark"
 }
-export type DiskLizardDrive = {
-  path: string
-  name: string
-  label: string
-  total: number
-  free: number
-  used: number
-  type: "local" | "removable" | "network"
-  filesystem?: string
-  available?: number
-  sharedFree?: number
-  snapshotCount?: number
-  purgeableSnapshotCount?: number
-  timeMachineSnapshotCount?: number
-  /** Bounded read-only APFS snapshot identities; their byte size is intentionally not estimated. */
-  apfsSnapshots?: ApfsSnapshotEvidence[]
-}
+export type DiskLizardDrive = DriveInfo
 
-export type DiskLizardNode = {
-  name: string
-  path: string
-  size: number
-  logicalSize?: number
-  modifiedAt?: number
-  hardLink?: "primary" | "secondary"
-  clone?: CloneEvidence
-  /** Set only for a clone group completely observed by the scanner. */
-  cloneAccounting?: CloneAccounting
-  /** Scan-root-only capability; without `available`, physical clone reclaim is intentionally unknown. */
-  cloneMetadata?: CloneMetadataCapability
-  /** Scan-root-only boundary; only `complete` permits physical reclaim estimates. */
-  sharedStorageEvidence?: SharedStorageEvidence
-  isDir: boolean
-  children: DiskLizardNode[]
-  ext: string
-  isOther?: boolean
-  /** Total direct items represented by a synthetic `Other` node, including unsampled items. */
-  otherCount?: number
-  isHidden?: boolean
-  isCollapsed?: boolean
-  signatures?: string[]
-  scanIssues?: { unreadableCount: number; samplePaths: string[] }
-  /** Root-only, opt-in deep developer artifact index outside the visual tree. */
-  developerArtifactInventory?: DeveloperArtifactInventory
-  _label?: string
-}
+export type DiskLizardNode = DiskNode
 
 /** Fresh-delete proof used only by bounded deep developer-artifact records. */
 export type DiskLizardDeveloperArtifactDeletePrecondition = {

@@ -37,6 +37,7 @@ export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.menu.view": "View",
   "desktop.menu.window": "Window",
   "desktop.menu.help": "Help",
+  "desktop.menu.github": "DiskLizard on GitHub",
   "desktop.menu.checkForUpdates": "Check for Updates...",
   "desktop.menu.reloadWebview": "Reload Webview",
   "desktop.menu.restart": "Restart",

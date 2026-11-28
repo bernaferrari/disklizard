@@ -23,26 +23,25 @@
       "packages/disklizard"
     ],
     "catalog": {
-      "@playwright/test": "1.63.0",
-      "@tailwindcss/vite": "4.3.3",
-      "@tsconfig/bun": "1.0.11",
-      "@types/bun": "1.4.2",
-      "@types/node": "26.6.2",
+      "@playwright/test": "1.65.1",
+      "@tailwindcss/vite": "4.3.5",
+      "@tsconfig/bun": "1.0.12",
+      "@types/bun": "1.4.5",
+      "@types/node": "26.6.10",
       "@typescript/native-preview": "7.0.0-dev.20260707.2",
-      "tailwindcss": "4.3.3",
+      "tailwindcss": "4.3.5",
       "typescript": "7.0.2",
-      "vite": "7.3.6"
+      "vite": "8.3.8"
     }
   },
   "devDependencies": {
-    "@shadcn/lint": "0.2.0",
     "@tsconfig/bun": "catalog:",
     "@types/bun": "catalog:",
     "@typescript/native-preview": "catalog:",
     "husky": "9.1.7",
-    "oxfmt": "0.70.0",
-    "oxlint": "1.85.0",
-    "oxlint-tsgolint": "7.0.2002"
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2008"
   },
   "dependencies": {},
   "repository": "https://github.com/bernaferrari/disklizard",
@@ -57,7 +56,7 @@
     "brace-expansion@>=1 <2": "1.1.21",
     "brace-expansion@>=2 <3": "2.1.7",
     "brace-expansion@>=4 <6": "5.0.12",
-    "fast-uri": "3.1.8",
+    "fast-uri": "3.1.9",
     "form-data": "4.0.6",
     "ip-address": "10.7.4",
     "js-yaml@>=3 <4": "3.15.2",
@@ -65,8 +64,8 @@
     "nanoid": "3.3.18",
     "postcss": "8.5.26",
     "tar": "7.5.22",
-    "undici@>=6 <7": "6.28.1",
-    "undici@>=7 <8": "7.29.1",
+    "undici@>=6 <7": "6.29.1",
+    "undici@>=7 <8": "7.30.1",
     "undici@>=8 <9": "8.10.0",
     "ws": "8.21.3",
     "source-map-js": "1.2.2",

@@ -637,7 +637,7 @@ function CleanupOverview(props: {
               }}
             >
               <div
-                className="h-full transition-[width] duration-300 ease-out"
+                className="h-full transition-transform duration-300 ease-out"
                 style={{ width: `${selected * 100}%`, background: color }}
               />
             </div>

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { listPackage } from "@electron/asar"
-import { DOMParser } from "@xmldom/xmldom"
+import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom"
 import { spawn } from "node:child_process"
 import { createHash } from "node:crypto"
 import { createReadStream } from "node:fs"
@@ -16,7 +16,7 @@ const REQUIRED_ASAR_RUNTIME = [
   "out/main/native-parse-worker.js",
   "out/preload/index.js",
   "out/renderer/index.html",
-  "out/renderer/oc-theme-preload.js",
+  "out/renderer/disklizard-theme-preload.js",
 ] as const
 
 const COMMAND_TIMEOUT_MS = 2 * 60 * 1000
@@ -390,11 +390,11 @@ export function assertDesktopEntryIdentity(
   }
 }
 
-function directElements(parent: Element, name: string) {
-  const matches: Element[] = []
+function directElements(parent: XmlElement, name: string) {
+  const matches: XmlElement[] = []
   for (let index = 0; index < parent.childNodes.length; index += 1) {
     const child = parent.childNodes.item(index)
-    if (child?.nodeType === 1 && (child as Element).tagName === name) matches.push(child as Element)
+    if (child?.nodeType === 1 && (child as XmlElement).tagName === name) matches.push(child as XmlElement)
   }
   return matches
 }

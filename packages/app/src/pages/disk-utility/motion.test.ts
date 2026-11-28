@@ -5,7 +5,7 @@ describe("createSurfacePresence", () => {
   it("keeps a closing surface mounted through its exit transition", () => {
     vi.useFakeTimers()
     try {
-      let openFrame: FrameRequestCallback | undefined
+      let openFrame: ((time: number) => void) | undefined
       const surface = createSurfacePresence({
         exitMs: 160,
         reducedMotion: () => false,

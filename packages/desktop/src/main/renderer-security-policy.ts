@@ -16,7 +16,7 @@ const rendererContentSecurityDirectives = [
   "frame-ancestors 'none'",
 ]
 
-// Packaged and oc:// renderer documents. No inline scripts.
+// Packaged and DiskLizard renderer documents. No inline scripts.
 export const RENDERER_CONTENT_SECURITY_POLICY = rendererContentSecurityDirectives.join("; ")
 
 // `electron-vite dev` serves HTML from Vite, and @vitejs/plugin-react prepends

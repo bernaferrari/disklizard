@@ -153,7 +153,7 @@ export const DESKTOP_MENU: DesktopMenu[] = [
     id: "help",
     labelKey: "desktop.menu.help",
     items: [
-      { type: "item", label: "DiskLizard on GitHub", href: "https://github.com/bernaferrari/disklizard" },
+      { type: "item", labelKey: "desktop.menu.github", href: "https://github.com/bernaferrari/disklizard" },
       { type: "item", labelKey: "desktop.menu.exportLogs", command: "logs.export" },
     ],
   },

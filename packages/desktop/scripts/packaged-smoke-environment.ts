@@ -35,7 +35,6 @@ export function packagedSmokeEnvironment(source: NodeJS.ProcessEnv): NodeJS.Proc
   const environment = { ...source }
   for (const key of RELEASE_ENVIRONMENT_KEYS) delete environment[key]
   environment.DISKLIZARD_CHANNEL = "dev"
-  environment.OPENCODE_CHANNEL = "dev"
   environment.DISKLIZARD_PACKAGED_SMOKE = "1"
   environment.CSC_IDENTITY_AUTO_DISCOVERY = "false"
   return environment

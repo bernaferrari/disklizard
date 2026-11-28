@@ -7,9 +7,8 @@ const desktopDirectory = fileURLToPath(new URL("..", import.meta.url))
 /** Freeze one channel identity for both Vite compilation and electron-builder. */
 export function packageEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const environment = { ...source }
-  const channel = resolveDesktopChannel(environment.DISKLIZARD_CHANNEL, environment.OPENCODE_CHANNEL)
+  const channel = resolveDesktopChannel(environment.DISKLIZARD_CHANNEL)
   environment.DISKLIZARD_CHANNEL = channel
-  environment.OPENCODE_CHANNEL = channel
   return environment
 }
 

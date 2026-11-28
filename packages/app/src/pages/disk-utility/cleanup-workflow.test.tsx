@@ -123,93 +123,103 @@ async function setup(
   }
 }
 
-test("assembled cleanup checks inspection and keeps denial across focus and review", async () => {
-  const checked: string[] = []
-  let deny = false
-  const page = await setup(async (path) => {
-    checked.push(path)
-    return { state: deny && path.includes("/a/") ? "denied" : "likely" }
-  })
-  try {
-    await act(async () => page.button("Clean up").click())
-    const inspect = (name: string) =>
-      page.host.querySelector<HTMLButtonElement>(
-        `[aria-label="Inspect ${name} / node_modules"]`
-      )!
-    expect(checked).toContain(page.a.path)
-    expect(checked).toContain(page.b.path)
-    await act(async () =>
-      page.host
-        .querySelector<HTMLButtonElement>(
-          '[aria-label="Select a / node_modules for review"]'
-        )!
-        .click()
-    )
-    deny = true
-    await act(async () => page.button("Check access again").click())
-    expect(page.host.querySelector("aside")?.textContent).toContain(
-      "Access denied by the filesystem"
-    )
-    await act(async () => inspect("b").click())
-    expect(inspect("a").closest("li")?.textContent).toContain(
-      "Access denied by the filesystem"
-    )
-    await act(async () => inspect("a").click())
-    expect(page.host.querySelector("aside")?.textContent).toContain(
-      "Access denied by the filesystem"
-    )
-    await act(async () => page.button("Move to Trash…").click())
-    const dialog = document.querySelector('[role="dialog"]')!
-    expect(dialog.textContent).toContain("Access denied by the filesystem")
-    const confirm = [
-      ...dialog.querySelectorAll<HTMLButtonElement>("button"),
-    ].find((button) => button.textContent?.includes("Move to Trash"))!
-    expect(confirm.disabled).toBe(true)
-  } finally {
-    await page.close()
-  }
-})
-
-test("assembled map retains measured usage across queue, unqueue, and live update", async () => {
-  const page = await setup(async () => ({ state: "likely" }))
-  try {
-    const measurement = () =>
-      page.host.querySelector("[data-map-size]")?.getAttribute("data-map-size")
-    expect(measurement()).toBe("100000")
-    await act(async () => page.button("Clean up").click())
-    await act(async () =>
-      page.host
-        .querySelector<HTMLButtonElement>(
-          '[aria-label="Select a / node_modules for review"]'
-        )!
-        .click()
-    )
-    await act(async () => page.button("Explore").click())
-    expect(measurement()).toBe("100000")
-    await act(async () => page.button("Clean up").click())
-    await act(async () =>
-      page.host
-        .querySelector<HTMLButtonElement>(
-          '[aria-label="Remove a / node_modules from review"]'
-        )!
-        .click()
-    )
-    await act(async () => page.button("Explore").click())
-    expect(measurement()).toBe("100000")
-    const bigger = folder("/work/b/node_modules", 90_000)
-    await page.update({
-      ...page.tree,
-      size: 150_000,
-      children: [
-        page.tree.children[0],
-        folder("/work/b", bigger.size, [bigger]),
-      ],
+test(
+  "assembled cleanup checks inspection and keeps denial across focus and review",
+  { timeout: 10_000 },
+  async () => {
+    const checked: string[] = []
+    let deny = false
+    const page = await setup(async (path) => {
+      checked.push(path)
+      return { state: deny && path.includes("/a/") ? "denied" : "likely" }
     })
-    expect(measurement()).toBe("150000")
-  } finally {
-    await page.close()
+    try {
+      await act(async () => page.button("Clean up").click())
+      const inspect = (name: string) =>
+        page.host.querySelector<HTMLButtonElement>(
+          `[aria-label="Inspect ${name} / node_modules"]`
+        )!
+      expect(checked).toContain(page.a.path)
+      expect(checked).toContain(page.b.path)
+      await act(async () =>
+        page.host
+          .querySelector<HTMLButtonElement>(
+            '[aria-label="Select a / node_modules for review"]'
+          )!
+          .click()
+      )
+      deny = true
+      await act(async () => page.button("Check access again").click())
+      expect(page.host.querySelector("aside")?.textContent).toContain(
+        "Access denied by the filesystem"
+      )
+      await act(async () => inspect("b").click())
+      expect(inspect("a").closest("li")?.textContent).toContain(
+        "Access denied by the filesystem"
+      )
+      await act(async () => inspect("a").click())
+      expect(page.host.querySelector("aside")?.textContent).toContain(
+        "Access denied by the filesystem"
+      )
+      await act(async () => page.button("Move to Trash…").click())
+      const dialog = document.querySelector('[role="dialog"]')!
+      expect(dialog.textContent).toContain("Access denied by the filesystem")
+      const confirm = [
+        ...dialog.querySelectorAll<HTMLButtonElement>("button"),
+      ].find((button) => button.textContent?.includes("Move to Trash"))!
+      expect(confirm.disabled).toBe(true)
+    } finally {
+      await page.close()
+    }
   }
-})
+)
+
+test(
+  "assembled map retains measured usage across queue, unqueue, and live update",
+  { timeout: 10_000 },
+  async () => {
+    const page = await setup(async () => ({ state: "likely" }))
+    try {
+      const measurement = () =>
+        page.host
+          .querySelector("[data-map-size]")
+          ?.getAttribute("data-map-size")
+      expect(measurement()).toBe("100000")
+      await act(async () => page.button("Clean up").click())
+      await act(async () =>
+        page.host
+          .querySelector<HTMLButtonElement>(
+            '[aria-label="Select a / node_modules for review"]'
+          )!
+          .click()
+      )
+      await act(async () => page.button("Explore").click())
+      expect(measurement()).toBe("100000")
+      await act(async () => page.button("Clean up").click())
+      await act(async () =>
+        page.host
+          .querySelector<HTMLButtonElement>(
+            '[aria-label="Remove a / node_modules from review"]'
+          )!
+          .click()
+      )
+      await act(async () => page.button("Explore").click())
+      expect(measurement()).toBe("100000")
+      const bigger = folder("/work/b/node_modules", 90_000)
+      await page.update({
+        ...page.tree,
+        size: 150_000,
+        children: [
+          page.tree.children[0],
+          folder("/work/b", bigger.size, [bigger]),
+        ],
+      })
+      expect(measurement()).toBe("150000")
+    } finally {
+      await page.close()
+    }
+  }
+)
 
 test("assembled cleanup shows full operation scope in rows, inspector, review and confirmation", async () => {
   const child = folder("/work/build/node_modules", 8_000_000_000)

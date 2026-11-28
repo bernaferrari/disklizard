@@ -1,6 +1,6 @@
 import Store from "electron-store"
 import electron from "electron"
-import { existsSync, renameSync, rmSync } from "node:fs"
+import { copyFileSync, existsSync, renameSync, rmSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { readFile, rm, stat } from "node:fs/promises"
 
@@ -26,13 +26,29 @@ export function getStore(name = SETTINGS_STORE) {
   return next
 }
 
-function migrateLegacyStore(name: string) {
-  if (name !== SETTINGS_STORE) return
-  const directory = electron.app.getPath("userData")
+export function migrateLegacyStoreDirectory(directory: string, name: string) {
+  if (name !== SETTINGS_STORE) return false
   const legacy = join(directory, "opencode.settings")
   const current = join(directory, name)
-  if (!existsSync(legacy) || existsSync(current)) return
-  renameSync(legacy, current)
+  if (!existsSync(legacy) || existsSync(current) || !statSync(legacy).isFile()) return false
+  try {
+    renameSync(legacy, current)
+  } catch {
+    // Settings must never prevent startup. Copying covers filesystems or
+    // platforms that decline an atomic rename; if both operations fail the
+    // legacy file remains untouched for a later launch.
+    copyFileSync(legacy, current)
+    rmSync(legacy, { force: true })
+  }
+  return true
+}
+
+function migrateLegacyStore(name: string) {
+  try {
+    migrateLegacyStoreDirectory(electron.app.getPath("userData"), name)
+  } catch {
+    // A corrupt or unreadable legacy install must not prevent first launch.
+  }
 }
 
 export async function removeStoreFileIfEmpty(name: string) {

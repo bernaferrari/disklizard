@@ -40,11 +40,7 @@ export type PublicReleaseRepository = {
   private: false
 }
 
-type ReleaseRepositoryEnvironment = {
-  DISKLIZARD_RELEASE_OWNER?: unknown
-  DISKLIZARD_RELEASE_REPO?: unknown
-  DISKLIZARD_RELEASE_PUBLIC?: unknown
-}
+type ReleaseRepositoryEnvironment = Readonly<Record<string, unknown>>
 
 const GITHUB_OWNER = /^[A-Za-z\d](?:[A-Za-z\d-]{0,37}[A-Za-z\d])?$/
 const GITHUB_REPOSITORY = /^[A-Za-z\d._-]{1,100}$/

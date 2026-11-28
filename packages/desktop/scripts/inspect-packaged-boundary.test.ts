@@ -6,7 +6,7 @@ const requiredArchiveEntries = [
   "out/main/native-parse-worker.js",
   "out/preload/index.js",
   "out/renderer/index.html",
-  "out/renderer/oc-theme-preload.js",
+  "out/renderer/disklizard-theme-preload.js",
   "out/renderer/assets/main-build.js",
 ]
 
@@ -18,7 +18,7 @@ describe("packaged standalone boundary", () => {
         filesystemEntries: ["Contents/Resources/app.asar", "Contents/Resources/native/disklizard-scanner"],
         mainBundle: "import electronLog from 'electron-log'",
         preloadBundle: "const electron = require('electron')",
-        rendererHtml: '<script id="oc-theme-preload-script" src="./oc-theme-preload.js"></script>',
+        rendererHtml: '<script id="disklizard-theme-preload-script" src="./disklizard-theme-preload.js"></script>',
       }),
     ).toEqual([])
   })
@@ -36,7 +36,7 @@ describe("packaged standalone boundary", () => {
       filesystemEntries: ["resources/native/disklizard-scanner.exe"],
       mainBundle: 'import { x } from "@disklizard/app/native-i18n"',
       preloadBundle: 'require("@disklizard/core")',
-      rendererHtml: '<script id="oc-theme-preload-script">inlineTheme()</script>',
+      rendererHtml: '<script id="disklizard-theme-preload-script">inlineTheme()</script>',
     })
 
     expect(violations).toContain("main bundle retains a bare @disklizard/app import")
