@@ -28,6 +28,7 @@ import { ChildRetention, apparentBytes, compareNodesBySize } from "./scan-retent
 import { ScanScheduler } from "./scan-scheduler"
 import { traversalWorkWeights } from "./work-progress"
 import { getDriveDiscovery, type DriveDiscovery } from "./drive-discovery"
+import { bundledWorkerEntryUrl } from "./worker-entry"
 
 export type { DiskNode, DriveInfo, ScanDiscovery, ScanOptions, ScanProgress }
 export {
@@ -1275,13 +1276,7 @@ export async function scanPathSync(targetPath: string, options: ScanOptions = {}
 // ── Worker offload ────────────────────────────────────────────────────────
 
 export function scanWorkerHref() {
-  const current = new URL(import.meta.url)
-  const workerPath = current.pathname.endsWith(".ts")
-    ? "./scan-worker.ts"
-    : current.pathname.includes("/chunks/")
-      ? "../scan-worker.js"
-      : "./scan-worker.js"
-  return new URL(workerPath, current)
+  return bundledWorkerEntryUrl(import.meta.url, "scan-worker")
 }
 
 export function scanInWorker(

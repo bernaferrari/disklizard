@@ -21,6 +21,7 @@ import {
   type SavedPath,
   type SavedPathOptions,
 } from "./saved-paths"
+import { byteUnitBaseForOs, setByteUnitBase } from "./format"
 import {
   DISK_ACCESS_GUIDANCE,
   DISK_LANGUAGE_PLURALS,
@@ -216,6 +217,10 @@ const CLEANUP_LOCK_STORAGE_KEY = "cleanup-locks"
 const PlatformContext = React.createContext<DiskLizardPlatform | undefined>(
   undefined
 )
+
+export function configureDiskByteUnits(os: DiskLizardOS | undefined) {
+  setByteUnitBase(byteUnitBaseForOs(os))
+}
 
 export function usePlatform() {
   const platform = React.useContext(PlatformContext)

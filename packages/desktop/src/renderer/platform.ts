@@ -1,4 +1,5 @@
 import {
+  configureDiskByteUnits,
   createDiskLizardMenu,
   type DiskLizardPlatform,
   type DiskLizardUpdaterState,
@@ -30,6 +31,7 @@ export function createDesktopStorage() {
 
 export function createDiskLizardPlatform(updaterState: () => DiskLizardUpdaterState): DiskLizardPlatform {
   const os = desktopOS()
+  configureDiskByteUnits(os)
   return {
     platform: "desktop",
     os,

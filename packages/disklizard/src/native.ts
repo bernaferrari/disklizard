@@ -6,6 +6,7 @@ import type { NativeParseWorkerMessage, NativeParseWorkerRequest } from "./nativ
 import { normalizeDeveloperArtifactInventoryOptions } from "./developer-artifacts"
 import { normalizeNativeScanRoot } from "./native-protocol"
 import { normalizeScanOptions } from "./scan"
+import { bundledWorkerEntryUrl } from "./worker-entry"
 import type { DiskNode, ScanOptions } from "./types"
 
 export {
@@ -63,10 +64,7 @@ export function nativeScannerAvailable(scannerPath = nativeScannerPath()) {
 }
 
 function nativeParseWorkerUrl() {
-  // Bun executes the TypeScript entrypoint directly in source tests. The
-  // desktop build emits the worker as a sibling JavaScript Rollup entry.
-  const entry = fileURLToPath(import.meta.url).endsWith(".ts") ? "./native-parse-worker.ts" : "./native-parse-worker.js"
-  return new URL(entry, import.meta.url)
+  return bundledWorkerEntryUrl(import.meta.url, "native-parse-worker")
 }
 
 export async function scanPathNative(targetPath: string, options: ScanOptions = {}): Promise<DiskNode> {

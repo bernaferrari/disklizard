@@ -24,10 +24,10 @@ function NativeTheme() {
   return null
 }
 
-function DiskLizardApp() {
+function DiskLizardApp(props: { basePlatform: ReturnType<typeof createDiskLizardPlatform> }) {
   const [updaterState, setUpdaterState] = useState<DiskLizardUpdaterState>({ status: "disabled" })
   const [fullscreen, setFullscreen] = useState(false)
-  const base = useMemo(() => createDiskLizardPlatform(() => ({ status: "disabled" })), [])
+  const base = props.basePlatform
   const platform = useMemo(() => ({ ...base, windowFullscreen: fullscreen,
     updater: base.updater ? { ...base.updater, state: updaterState } : undefined,
   }), [base, fullscreen, updaterState])
@@ -54,6 +54,7 @@ async function mountDiskLizard() {
   document.documentElement.dir = language.direction
   await window.api.setNativeTranslations(createDesktopNativeBundle(language.locale,
     (key) => language.messages[key] ?? DESKTOP_NATIVE_ENGLISH[key])).catch(() => undefined)
-  createRoot(document.getElementById("root")!).render(<DiskLizardApp />)
+  const basePlatform = createDiskLizardPlatform(() => ({ status: "disabled" }))
+  createRoot(document.getElementById("root")!).render(<DiskLizardApp basePlatform={basePlatform} />)
 }
 void mountDiskLizard()

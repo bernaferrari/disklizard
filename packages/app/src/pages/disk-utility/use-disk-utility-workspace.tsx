@@ -72,7 +72,7 @@ import {
   type DiskEntrySortDirection,
   type DiskEntrySortKey,
 } from "./entry-view"
-import { byteUnitBaseForOs, setByteUnitBase, truncatePath } from "./format"
+import { truncatePath } from "./format"
 import { abbreviateHomePath, itemIdentity } from "./item-identity"
 import {
   clampedListIndex,
@@ -111,17 +111,9 @@ import {
 } from "./scan-history"
 import { type ScanInvestigationLens } from "./scan-investigation"
 import { clearReviewForRootScan } from "./scan-lifecycle"
+import { createScanTabController } from "./scan-tab-controller"
 import { isScanCancellation } from "./scan-progress"
-import {
-  closeScanTab,
-  limitRetainedScanTabs,
-  refreshScanTabsForWatcherUpdate,
-  restoreScanTab,
-  saveCurrentScanTab,
-  type CurrentScanTabState,
-  type RestoreScanTabResult,
-  type ScanTab,
-} from "./scan-tabs"
+import { refreshScanTabsForWatcherUpdate, type ScanTab } from "./scan-tabs"
 import {
   asBrowseableRoot,
   diskPathEquals,
@@ -152,7 +144,6 @@ const DEFAULT_LIST_PAGE_SIZE = 10
 const COLLAPSED_EXPANSION_MAX_CHILDREN = 48
 export function useDiskUtilityWorkspace() {
   const platform = usePlatform()
-  setByteUnitBase(byteUnitBaseForOs(platform.os))
   useEffect(() => {
     document.documentElement.dataset.dlOs = platform.os
   }, [platform.os])
@@ -179,10 +170,13 @@ export function useDiskUtilityWorkspace() {
   const focusedScan = focusedExpansion ?? null
   const scanning =
     scanWorkspace.phase === "scanning" || scanWorkspace.phase === "expanding"
-  const scanSession = {
-    activeID: scanWorkspace.activeID,
-    foregroundID: scanWorkspace.foregroundID,
-  }
+  const scanSession = useMemo(
+    () => ({
+      activeID: scanWorkspace.activeID,
+      foregroundID: scanWorkspace.foregroundID,
+    }),
+    [scanWorkspace.activeID, scanWorkspace.foregroundID]
+  )
   const {
     homePath,
     drives,
@@ -425,6 +419,16 @@ export function useDiskUtilityWorkspace() {
   }, [cleanupLocksStatus, closeCollection, closeDelete])
 
   const groupNavigation = useMemo(() => createGroupNavigation(), [])
+  const { controller: browseHistory } = useDiskBrowseHistory({
+    os: platform.os,
+    resolve: (path) =>
+      treeRoot
+        ? (groupNavigation.resolve(treeRoot, path) ??
+          findScanNode(treeRoot, path))
+        : undefined,
+    blocked: scanning,
+    onMove: showBrowseNode,
+  })
   const crumbs = useMemo(
     () => groupNavigation.crumbs(treeRoot, viewNode),
     [treeRoot, viewNode, groupNavigation]
@@ -875,93 +879,31 @@ export function useDiskUtilityWorkspace() {
 
     focusAfterScanCompletion()
   }
-  function currentScanTabState(): CurrentScanTabState {
-    return {
-      sessionID: scanSession.activeID,
-      label: scanLabel,
-      sourcePath: scanSourcePath,
-      tree: treeRoot,
-      view: viewNode,
-      browseHistory: browseHistory.history(),
-      drive: scanDrive,
-    }
-  }
-
-  function releaseRetainedScanSessions(sessionIDs: readonly string[]) {
-    for (const sessionID of sessionIDs) {
-      scanHistory.forget(sessionID)
-      void disk?.stopWatching(sessionID)
-    }
-  }
-
-  /** Snapshot the current completed scan as a background tab before replacing it. */
-  function saveCurrentTab() {
-    const current = currentScanTabState()
-    const timestamp = Date.now()
-    const volumeJobSessionIDs = volumeJobs.map((job) => job.id)
-    const saved = saveCurrentScanTab(tabs, current, {
-      newTabID: `tab-${timestamp}-${tabs.length}`,
-      volumeJobSessionIDs,
-      os: platform.os,
-    })
-    const limited = limitRetainedScanTabs(saved, { volumeJobSessionIDs })
-    setTabs(limited.tabs)
-    releaseRetainedScanSessions(limited.releaseSessionIDs)
-  }
-
-  /** Restore a background tab into the live state, saving the current one first. */
-  function switchToTab(id: string, target?: DiskScanNode) {
-    if (scanning) return
-    const current = currentScanTabState()
-    const timestamp = Date.now()
-    const volumeJobSessionIDs = volumeJobs.map((job) => job.id)
-    const transition: RestoreScanTabResult = restoreScanTab(tabs, id, current, {
-      newTabID: `tab-${timestamp}-${tabs.length}`,
-      volumeJobSessionIDs,
-      os: platform.os,
-    })
-    const limited = limitRetainedScanTabs(transition.tabs, {
-      activeSessionID: transition.restored?.sessionID,
-      volumeJobSessionIDs,
-    })
-    setTabs(limited.tabs)
-    releaseRetainedScanSessions(limited.releaseSessionIDs)
-    const tab = transition.restored
-    if (!tab) return
-    foregroundScans.invalidate()
-    transitionScan({
-      type: "open",
-      scan: {
-        activeID: tab.sessionID,
-        root: tab.tree,
-        node: target ?? tab.view,
-        sourcePath: tab.sourcePath,
-        label: tab.label,
-        drive: tab.drive,
-      },
-    })
-    if (target) browseHistory.reset(target.path)
-    else browseHistory.replace(tab.browseHistory)
-    setSelectedPath(undefined)
-    setHoveredPath(null)
-    setQuery("")
-    replaceIndexFilter({ lens: "all", developerCategory: "all" })
-    setFocusIdx(0)
-
-    restoreKeyboardViewFocus(scanMode)
-  }
-
-  function closeTab(id: string) {
-    const volumeJobSessionIDs = volumeJobs.map((job) => job.id)
-    const transition = closeScanTab(tabs, id, {
-      activeSessionID: scanSession.activeID,
-      volumeJobSessionIDs,
-    })
-    setTabs(transition.tabs)
-    if (!transition.releaseSessionID) return
-    scanHistory.forget(transition.releaseSessionID)
-    void disk?.stopWatching(transition.releaseSessionID)
-  }
+  const { saveCurrentTab, switchToTab, closeTab } = createScanTabController({
+    os: platform.os,
+    disk,
+    scanning,
+    scanSession,
+    scanLabel,
+    scanSourcePath,
+    treeRoot,
+    viewNode,
+    scanDrive,
+    browseHistory,
+    volumeJobs,
+    scanHistory,
+    foregroundScans,
+    transitionScan,
+    tabs,
+    setTabs,
+    setSelectedPath,
+    setHoveredPath,
+    setQuery,
+    replaceIndexFilter,
+    setFocusIdx,
+    restoreKeyboardViewFocus,
+    scanMode,
+  })
 
   async function startScan(
     path: string,
@@ -2138,16 +2080,6 @@ export function useDiskUtilityWorkspace() {
     []
   )
 
-  const { controller: browseHistory } = useDiskBrowseHistory({
-    os: platform.os,
-    resolve: (path) =>
-      treeRoot
-        ? (groupNavigation.resolve(treeRoot, path) ??
-          findScanNode(treeRoot, path))
-        : undefined,
-    blocked: scanning,
-    onMove: showBrowseNode,
-  })
   const { controller: preview, view: previewView } = useDiskPreview({
     disk,
     os: platform.os,
