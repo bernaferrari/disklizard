@@ -304,7 +304,10 @@ export function useDiskUtilityWorkspace() {
   })
   // A foreground scan cancels only on a second Escape inside this window.
   const SCAN_CANCEL_ARM_MS = 2000
-  const cancelArmedAtRef = useRef(0)
+  const cancelArmRef = useRef<{
+    request: NonNullable<ReturnType<typeof foregroundScans.activeRequest>>
+    at: number
+  }>(undefined)
   // The shortcuts popover (<details>) tracks open state for Escape/outside-click dismissal.
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const scanProgressRegionRef = useRef<HTMLDivElement | undefined>(undefined)
@@ -1226,32 +1229,37 @@ export function useDiskUtilityWorkspace() {
   /** Abort a focused expansion in place; primary scans return to the volume list. */
   function cancelScan({ confirmed = false }: { confirmed?: boolean } = {}) {
     // A foreground scan is expensive to throw away. The first Escape only arms
-    // the cancellation; a second press inside the window confirms it.
-    if (!confirmed && !focusedScan) {
-      if (Date.now() - cancelArmedAtRef.current < SCAN_CANCEL_ARM_MS) {
-        cancelArmedAtRef.current = 0
-      } else {
-        cancelArmedAtRef.current = Date.now()
+    // the cancellation; a second press inside the window confirms it. The arm
+    // is bound to the request instance because rescans reuse the IPC id.
+    const request = foregroundScans.activeRequest()
+    if (!request) return
+    const arm = cancelArmRef.current
+    const now = Date.now()
+    if (!confirmed && !request.focused) {
+      if (arm?.request !== request || now - arm.at >= SCAN_CANCEL_ARM_MS) {
+        cancelArmRef.current = { request, at: now }
         showToast({
           variant: "default",
           title: language.t("disk.scan.label", { label: scanLabel }),
           actions: [
             {
               label: language.t("disk.common.cancelScan"),
-              onClick: () => live.current.cancelScan({ confirmed: true }),
+              onClick: () => {
+                if (foregroundScans.activeRequest() === request)
+                  live.current.cancelScan({ confirmed: true })
+              },
             },
           ],
         })
         return
       }
     }
-    const focused = focusedScan
-    const sessionID = scanSession.foregroundID
+    cancelArmRef.current = undefined
     foregroundScans.invalidate()
-    transitionScan({ type: "cancel", id: scanSession.foregroundID })
-    if (sessionID && volumeScanJobs[sessionID]) dropVolumeJob(sessionID)
+    transitionScan({ type: "cancel", id: request.id })
+    if (volumeScanJobs[request.id]) dropVolumeJob(request.id)
     focusPersistentDiskAction()
-    if (!focused) backToDrives()
+    if (!request.focused) backToDrives()
   }
 
   // Pinch (or ⌘/Ctrl+scroll) moves the camera one level: into the
@@ -1382,7 +1390,10 @@ export function useDiskUtilityWorkspace() {
   function closeSearch() {
     updateQuery("")
     setSearchOpen(false)
-    searchTriggerRef.current?.focus({ preventScroll: true })
+    // The trigger button remounts only after this state update commits.
+    requestAnimationFrame(() =>
+      searchTriggerRef.current?.focus({ preventScroll: true })
+    )
   }
 
   function updateSort(

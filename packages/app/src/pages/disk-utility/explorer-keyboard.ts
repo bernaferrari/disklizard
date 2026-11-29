@@ -288,7 +288,7 @@ export function createExplorerKeyboard(context: () => ExplorerKeyboardContext) {
     if (scanning) {
       if (isPlainShortcut && (e.key === "Escape" || e.key === "Backspace")) {
         e.preventDefault()
-        cancelScan()
+        if (!e.repeat) cancelScan()
       }
       return
     }

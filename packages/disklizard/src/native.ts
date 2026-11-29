@@ -6,7 +6,7 @@ import type { NativeParseWorkerMessage, NativeParseWorkerRequest } from "./nativ
 import { normalizeDeveloperArtifactInventoryOptions } from "./developer-artifacts"
 import { normalizeNativeScanRoot } from "./native-protocol"
 import { normalizeScanOptions } from "./scan"
-import { bundledWorkerEntryUrl } from "./worker-entry"
+import { bundleEntryDirectory, bundledWorkerEntryUrl } from "./worker-entry"
 import type { DiskNode, ScanOptions } from "./types"
 
 export {
@@ -48,9 +48,10 @@ export function nativeScannerPath() {
   const packaged = path.join(resourcesPath ?? "", "native", binary)
   if (resourcesPath && existsSync(packaged)) return packaged
   const candidates = [
-    // electron-vite emits this module into desktop/out/main. The app changes
-    // cwd to the home directory, so dev sidecar lookup must be bundle-relative.
-    path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../native", binary),
+    // electron-vite emits this module into desktop/out/main, possibly as
+    // shared main code inside out/main/chunks. The app changes cwd to the home
+    // directory, so dev sidecar lookup must be bundle-relative.
+    path.join(fileURLToPath(new URL("../../native/", bundleEntryDirectory(import.meta.url))), binary),
     path.resolve(process.cwd(), "native", binary),
     path.resolve(process.cwd(), "packages/desktop/native", binary),
     path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../native-scanner/target/release", binary),

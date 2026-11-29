@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { Button } from "@/components/dl/button"
 import { DropdownMenu } from "@/components/dl/dropdown-menu"
 import { Icon } from "@/components/dl/icon"
@@ -26,21 +27,24 @@ export function DiskUtilitySearchTools(props: {
   onDismiss?: () => void
 }) {
   const language = useLanguage()
+  const inputRef = useRef<HTMLInputElement>(null)
   return (
     <div
-      className={`flex shrink-0 items-center gap-2 px-4 ${props.compact ? "pb-1.5" : "pt-1 pb-3"}`}
+      className={`flex shrink-0 items-center gap-2 ${props.compact ? "pb-1.5" : "px-4 pt-1 pb-3"}`}
     >
       <div
-        className={`flex min-w-0 flex-1 items-center gap-2 rounded-[7px] bg-background-base px-3 shadow-[inset_0_0_0_1px_var(--border-weaker-base)] focus-within:ring-2 focus-within:ring-text-weak ${props.compact ? "h-8" : "h-11"}`}
+        className={`relative flex min-w-0 flex-1 items-center rounded-[7px] bg-background-base shadow-[inset_0_0_0_1px_var(--border-weaker-base)] focus-within:ring-2 focus-within:ring-text-weak ${props.compact ? "h-8 pointer-coarse:h-11" : "h-11"}`}
       >
         <Icon
           name="magnifying-glass"
-          className="text-icon-weak size-4 shrink-0"
+          className="text-icon-weak pointer-events-none absolute left-2.5 size-4"
+          aria-hidden
         />
         <label className="sr-only" htmlFor="disklizard-scan-search">
           {props.label}
         </label>
         <input
+          ref={inputRef}
           id="disklizard-scan-search"
           type="search"
           autoComplete="off"
@@ -54,14 +58,17 @@ export function DiskUtilitySearchTools(props: {
             event.stopPropagation()
             props.onDismiss()
           }}
-          className="dl-search-input h-full min-w-0 flex-1 bg-transparent text-base text-text-strong outline-none placeholder:text-text-weaker sm:text-[13px]"
+          className="dl-search-input size-full min-w-0 bg-transparent pr-9 pl-8 text-base text-text-strong outline-none placeholder:text-text-weaker pointer-coarse:pr-12 pointer-fine:text-[13px]"
         />
         {props.query ? (
           <button
             type="button"
-            className={`grid shrink-0 place-items-center rounded-md text-text-weak focus-visible:ring-2 focus-visible:ring-text-weak ${props.compact ? "min-h-8 min-w-8" : "min-h-11 min-w-11"}`}
+            className="absolute inset-y-0 right-0 grid w-8 place-items-center rounded-md text-text-weak hover:bg-[var(--dl-well)] focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] focus-visible:ring-inset pointer-coarse:w-11"
             aria-label={language.t("disk.search.clear")}
-            onClick={() => props.onQuery("")}
+            onClick={() => {
+              props.onQuery("")
+              inputRef.current?.focus()
+            }}
           >
             <Icon name="close-small" className="size-4" />
           </button>
@@ -75,7 +82,7 @@ export function DiskUtilitySearchTools(props: {
             size="small"
             className={
               props.compact
-                ? "min-h-8 min-w-8 gap-2"
+                ? "min-h-8 min-w-8 gap-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 : "min-h-11 min-w-11 gap-2"
             }
             icon="sliders"

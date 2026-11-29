@@ -121,3 +121,28 @@ test("switching workspaces during a map transition restores usable tiles", async
   await expect(tiles).toHaveAttribute("aria-pressed", "true")
   expect(errors).toEqual([])
 })
+
+test("clearing and dismissing scan search keep keyboard focus in context", async ({
+  page,
+}) => {
+  await openFixtureScan(page)
+  const trigger = page.getByRole("button", {
+    name: "Search this scan",
+    exact: true,
+  })
+  await trigger.press("Enter")
+  const search = page.getByRole("searchbox", {
+    name: "Search this scan",
+    exact: true,
+  })
+  await expect(search).toBeFocused()
+  await search.fill("Archive.zip")
+  await page
+    .getByRole("button", { name: "Clear search", exact: true })
+    .press("Enter")
+  await expect(search).toHaveValue("")
+  await expect(search).toBeFocused()
+  await search.press("Escape")
+  await expect(search).toBeHidden()
+  await expect(trigger).toBeFocused()
+})

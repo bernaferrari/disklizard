@@ -71,7 +71,6 @@ export function useDiskVisualization(options: VisualizationOptions) {
   }
 
   const viewTransitionVersionRef = useRef(0)
-  const queuedModeRef = useRef<ScanMode | null>(null)
 
   function chooseScanMode(
     mode: ScanMode,
@@ -79,7 +78,8 @@ export function useDiskVisualization(options: VisualizationOptions) {
     focusContent = true
   ) {
     if (morphing) {
-      queuedModeRef.current = mode
+      if (mode !== scanMode || intent === "keyboard")
+        applyScanMode(mode, intent, focusContent)
       return
     }
     if (mode === scanMode) return
@@ -121,19 +121,15 @@ export function useDiskVisualization(options: VisualizationOptions) {
         })
       )
     }
-    const source = readRects()
+    const source = previous === "grid" ? readRects() : undefined
     morphRef.current?.abort()
     sb.setMorphing(true)
     if (previous !== "map") {
       const ctx = canvas.getContext("2d")
       if (ctx) {
         ctx.clearRect(0, 0, canvas.width, canvas.height)
-        for (const element of landscape.querySelectorAll<HTMLElement>(
-          "[data-disk-tile-path]"
-        )) {
-          const rect = source.get(element.dataset.diskTilePath!)
-          if (!rect) continue
-          ctx.fillStyle = getComputedStyle(element).backgroundColor
+        for (const rect of source?.values() ?? []) {
+          ctx.fillStyle = rect.color
           ctx.fillRect(rect.x, rect.y, rect.w, rect.h)
         }
       }
@@ -146,7 +142,11 @@ export function useDiskVisualization(options: VisualizationOptions) {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         if (version !== viewTransitionVersionRef.current) return
-        const target = readRects()
+        if (sb.reducedMotion) {
+          applyScanMode(mode, intent, focusContent)
+          return
+        }
+        const target = mode === "grid" ? readRects() : undefined
         const overlay = gridOverlayRef.current
         if (overlay) overlay.style.opacity = mode === "grid" ? "0" : "1"
         // A shared transition in two steps. Only top-level folders travel —
@@ -158,8 +158,8 @@ export function useDiskVisualization(options: VisualizationOptions) {
         const tiles: MorphTile[] = []
         const travelling = new Set<string>()
         for (const seg of segments) {
-          const fromRect = source.get(seg.path)
-          const toRect = target.get(seg.path)
+          const fromRect = source?.get(seg.path)
+          const toRect = target?.get(seg.path)
           const pad = sunburstSegmentPadding(seg, sb.options.padAngle)
           const wedge = {
             start: seg.start + pad,
@@ -213,7 +213,7 @@ export function useDiskVisualization(options: VisualizationOptions) {
         }
         // Nested tiles: arriving ones settle in last, departing ones leave first.
         const otherRects = toGrid ? target : source
-        for (const [path, rect] of otherRects) {
+        for (const [path, rect] of otherRects ?? []) {
           if (travelling.has(path) || !viewNode) continue
           const wedge = { start: 0, end: 0.01, inner: 0, outer: 1 }
           const pose = { shape: "rect" as const, wedge, rect }
@@ -244,10 +244,6 @@ export function useDiskVisualization(options: VisualizationOptions) {
             })
             if (overlay) overlay.style.opacity = ""
             sb.setMorphing(false)
-            const queued = queuedModeRef.current
-            queuedModeRef.current = null
-            if (queued && queued !== mode)
-              requestAnimationFrame(() => latest.current.chooseScanMode(queued))
           },
           (fraction) => {
             const reveal = Math.max(0, Math.min(1, (fraction - 0.72) / 0.28))
@@ -270,8 +266,8 @@ export function useDiskVisualization(options: VisualizationOptions) {
     focusContent = true
   ) {
     ++viewTransitionVersionRef.current
-    queuedModeRef.current = null
     morphRef.current?.abort()
+    if (gridOverlayRef.current) gridOverlayRef.current.style.opacity = ""
     sunburstRef.current?.setMorphing(false)
     setMorphing(false)
     if (mode === "map") orbitEntryIntentRef.current = intent
@@ -283,20 +279,15 @@ export function useDiskVisualization(options: VisualizationOptions) {
       latest.current.onKeyboardFocus(mode)
   }
 
-  const latest = useRef({ ...options, chooseScanMode })
-  latest.current = { ...options, chooseScanMode }
+  const latest = useRef(options)
+  latest.current = options
   // (Re)create the sunburst when its canvas mounts. The canvas persists across
   // map⇄grid now, so this runs once per mount — never rebuild for a mode switch.
   useEffect(() => {
     ++viewTransitionVersionRef.current
-    // A workspace change can interrupt a morph after another view was queued.
-    // Settle on the last user intent before releasing the old canvas.
-    const destination = queuedModeRef.current ?? scanMode
-    queuedModeRef.current = null
-    setScanMode(destination)
     setMorphing(false)
-    setGridVisible(destination === "grid")
-    setGridInteractive(destination === "grid")
+    setGridVisible(scanMode === "grid")
+    setGridInteractive(scanMode === "grid")
     if (gridOverlayRef.current) gridOverlayRef.current.style.opacity = ""
     const el = canvasEl
     if (!el) {

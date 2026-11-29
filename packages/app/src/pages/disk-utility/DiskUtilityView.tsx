@@ -201,7 +201,7 @@ export function DiskUtilityView({ model }: { model: DiskUtilityViewProps }) {
                         aria-label={language.t("disk.drive.openMaps")}
                       >
                         <span
-                          className="flex h-7 max-w-[220px] min-w-0 shrink-0 items-center gap-2 rounded-md bg-[var(--dl-well-strong)] px-2.5 text-[12px] font-medium text-text-strong"
+                          className="flex h-7 max-w-[220px] min-w-0 shrink-0 items-center gap-2 rounded-md bg-[var(--dl-well-strong)] px-2.5 text-[12px] font-medium text-text-strong pointer-coarse:h-11"
                           aria-current="page"
                           title={scanSourcePath}
                         >
@@ -210,7 +210,7 @@ export function DiskUtilityView({ model }: { model: DiskUtilityViewProps }) {
                         {tabs.map((tab) => (
                           <span
                             key={tab.id}
-                            className="group flex h-7 max-w-[220px] min-w-0 shrink-0 items-center rounded-md text-text-weak hover:bg-[var(--dl-well)] hover:text-text-strong"
+                            className="group flex h-7 max-w-[220px] min-w-0 shrink-0 items-center rounded-md text-text-weak hover:bg-[var(--dl-well)] hover:text-text-strong pointer-coarse:h-11"
                           >
                             <button
                               type="button"
@@ -229,8 +229,8 @@ export function DiskUtilityView({ model }: { model: DiskUtilityViewProps }) {
                             </button>
                             <button
                               type="button"
-                              className="mr-1 grid size-5 shrink-0 place-items-center rounded text-text-weaker opacity-0 outline-none group-hover:opacity-100 hover:bg-[var(--dl-well-strong)] hover:text-text-strong focus-visible:opacity-100"
-                              aria-label={language.t("disk.pinned.remove", {
+                              className="mr-1 grid size-5 shrink-0 place-items-center rounded text-text-weaker outline-none group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-[var(--dl-well-strong)] hover:text-text-strong focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] focus-visible:ring-inset pointer-coarse:size-11 pointer-fine:opacity-0"
+                              aria-label={language.t("disk.drive.closeMap", {
                                 name: tab.label,
                               })}
                               onClick={() => closeTab(tab.id)}

@@ -307,7 +307,7 @@ export function CleanupView(props: {
                 onChange={(event) => setSearch(event.target.value)}
                 aria-label={language.t("disk.ui.cleanup.search")}
                 placeholder={language.t("disk.ui.cleanup.search")}
-                className="h-full w-full rounded-lg border border-[var(--dl-separator)] bg-transparent pr-3 pl-8.5 text-[13px] text-text-strong transition-[border-color,box-shadow] outline-none placeholder:text-text-weaker hover:border-[var(--dl-well-strong)] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
+                className="h-full w-full rounded-lg border border-[var(--dl-separator)] bg-transparent pr-3 pl-8.5 text-[13px] text-text-strong transition-[border-color,box-shadow] outline-none placeholder:text-text-weaker hover:border-[var(--dl-well-strong)] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] pointer-coarse:text-base"
               />
             </label>
             <ToolbarSelect

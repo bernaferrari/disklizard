@@ -13,6 +13,7 @@ const handlers = new Map<string, RegisteredHandler>()
 const appEvents = Object.assign(new EventEmitter(), { getPath: () => "/tmp/disklizard-ipc-test" })
 const rendererStore = new Map<string, unknown>()
 let rendererStoreReadError: Error | undefined
+let driveDiscoveryError: Error | undefined
 const requestedStoreNames: string[] = []
 const backgroundColors: string[] = []
 const pinchZoomValues: boolean[] = []
@@ -59,7 +60,10 @@ mock.module("./disk-preview", () => ({
 mock.module("./disk-scanner", () => ({
   assertSafeDeletionPath: () => undefined,
   getDriveFacts: async () => ({}),
-  getDrives: async () => [],
+  getDrives: async () => {
+    if (driveDiscoveryError) throw driveDiscoveryError
+    return []
+  },
   mountExclusions: () => [],
   scanPath: () => undefined,
   stopNativeScans: async () => {},
@@ -252,6 +256,18 @@ describe("disk snapshot IPC lifecycle", () => {
     expect(sender.sent.filter(item => item.channel === "disklizard:scan-update")).toHaveLength(1)
     diskSnapshots.updates.get(owner)!({ root, changedPaths: ["/tmp/live-new"], revision: 1 })
     expect(sender.sent.filter(item => item.channel === "disklizard:scan-update")).toHaveLength(2)
+  })
+
+  test.skipIf(process.platform === "win32")("cleans up scan ownership when mount discovery fails before traversal", async () => {
+    const sender = new FakeSender(185)
+    driveDiscoveryError = new Error("Drive discovery failed")
+    try {
+      await expect(scanPath(event(sender), "/preflight-scan", {}, "preflight")).rejects.toThrow("Drive discovery failed")
+      expect(sender.listenerCount("destroyed")).toBe(0)
+      expect(diskSnapshots.scans.some(scan => scan.owner === "185:preflight")).toBe(false)
+    } finally {
+      driveDiscoveryError = undefined
+    }
   })
 
   test("volume actions reject paths outside the mounted volume inventory", async () => {

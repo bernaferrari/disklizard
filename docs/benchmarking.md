@@ -5,10 +5,11 @@ DiskLizard does not claim a universal scan-speed ranking. Filesystem traversal i
 ## Renderer interactions
 
 Run `bun run --cwd packages/app benchmark:disk-ui` to measure the production
-browser fixture in five isolated contexts, serially. The report is saved to
-`test-results/disk-ui-benchmark.json`. It records time from page navigation to a
-usable scan, switching to Tiles, and opening Clean up, including Playwright
-action and assertion overhead. Reduced motion is enabled for repeatability.
+browser fixture in five isolated contexts per motion preference, serially. The
+report is saved to `test-results/disk-ui-benchmark.json`. It records time from
+page navigation to a usable scan, switching to Tiles until a fixture tile passes
+Playwright click actionability, and opening Clean up, including Playwright action
+and assertion overhead. Reports separate the default and reduced-motion samples.
 These measurements characterize the renderer and fixture, not native scanner
 throughput. They assert completion without machine-dependent speed thresholds.
 Run before and after a change with other builds and tests stopped.
@@ -64,7 +65,7 @@ are median action/assertion wall-clock milliseconds.
 | Measurement | Before | After | Same-build repeat |
 | --- | ---: | ---: | ---: |
 | Scan to usable | 433.43 | 893.59 | 1345.25 |
-| Tiles ready | 60.02 | 170.31 | 243.11 |
+| Tiles mode selected | 60.02 | 170.31 | 243.11 |
 | Cleanup ready | 62.77 | 124.22 | 330.74 |
 
 Both after runs completed without browser errors. The shared host had heavy

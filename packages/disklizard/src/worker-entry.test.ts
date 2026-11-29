@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { bundledWorkerEntryUrl } from "./worker-entry"
+import { bundleEntryDirectory, bundledWorkerEntryUrl } from "./worker-entry"
 
 describe("bundled worker entry resolution", () => {
   test("keeps TypeScript source workers beside their source module", () => {
@@ -12,6 +12,18 @@ describe("bundled worker entry resolution", () => {
     expect(
       bundledWorkerEntryUrl("file:///app/resources/app.asar/out/main/index.js", "scan-worker").href,
     ).toBe("file:///app/resources/app.asar/out/main/scan-worker.js")
+  })
+
+  test("treats chunks in the checkout path as ordinary directories", () => {
+    expect(
+      bundledWorkerEntryUrl("file:///checkout/chunks/disklizard/out/main/index.js", "scan-worker").href,
+    ).toBe("file:///checkout/chunks/disklizard/out/main/scan-worker.js")
+  })
+
+  test("lifts the native sidecar lookup out of the shared chunks directory", () => {
+    expect(
+      new URL("../../native/disklizard-scanner.exe", bundleEntryDirectory("file:///C:/Disk%20Lizard/out/main/chunks/scan-build.js")).href,
+    ).toBe("file:///C:/Disk%20Lizard/native/disklizard-scanner.exe")
   })
 
   test("lifts workers out of the shared chunks directory", () => {

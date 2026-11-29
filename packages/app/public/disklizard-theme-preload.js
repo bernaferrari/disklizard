@@ -1,5 +1,8 @@
 ;(() => {
-  const saved = localStorage.getItem("disklizard-color-scheme")
+  let saved
+  try {
+    saved = localStorage.getItem("disklizard-color-scheme")
+  } catch {}
   const dark =
     saved === "dark" ||
     (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)

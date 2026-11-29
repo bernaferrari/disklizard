@@ -99,7 +99,7 @@ export function CleanupFilters(props: {
     .filter(Boolean)
     .join(" · ")
   const inputStyle =
-    "h-8 w-28 rounded-md border border-[var(--dl-separator)] bg-transparent px-2.5 text-[13px] text-text-strong tabular-nums outline-none focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
+    "h-8 w-28 rounded-md border border-[var(--dl-separator)] bg-transparent px-2.5 text-[13px] text-text-strong pointer-coarse:text-base tabular-nums outline-none focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
   return (
     <Popover>
       <PopoverTrigger

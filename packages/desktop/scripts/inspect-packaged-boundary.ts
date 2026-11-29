@@ -6,6 +6,7 @@ import path from "node:path"
 const REQUIRED_ARCHIVE_ENTRIES = [
   "out/main/index.js",
   "out/main/native-parse-worker.js",
+  "out/main/scan-worker.js",
   "out/preload/index.js",
   "out/renderer/index.html",
   "out/renderer/disklizard-theme-preload.js",

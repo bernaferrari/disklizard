@@ -7,11 +7,12 @@ test("collect completed production interaction measurements", async ({
   browser,
 }, info) => {
   const runs = []
-  for (let run = 0; run < 5; run++) {
+  for (let run = 0; run < 10; run++) {
+    const reducedMotion = run < 5 ? "reduce" : "no-preference"
     const context = await browser.newContext({
       baseURL: "http://127.0.0.1:4187",
       viewport: { width: 1280, height: 900 },
-      reducedMotion: "reduce",
+      reducedMotion,
     })
     try {
       const page = await context.newPage()
@@ -22,10 +23,14 @@ test("collect completed production interaction measurements", async ({
       const scanToUsableMs = performance.now() - started
       const tilesStarted = performance.now()
       await page.getByRole("button", { name: "Tiles", exact: true }).click()
-      await expect(
-        page.getByRole("button", { name: "Tiles", exact: true })
-      ).toHaveAttribute("aria-pressed", "true")
-      const tilesReadyMs = performance.now() - tilesStarted
+      await page
+        .getByRole("group", {
+          name: "Tile view of this folder. Small items remain available in the list.",
+          exact: true,
+        })
+        .getByRole("button", { name: /^Archive\.zip ·/ })
+        .click({ trial: true })
+      const tilesActionableMs = performance.now() - tilesStarted
       const cleanupStarted = performance.now()
       await page.getByRole("button", { name: "Clean up", exact: true }).click()
       await expect(
@@ -36,14 +41,18 @@ test("collect completed production interaction measurements", async ({
       ).toBeEnabled()
       const cleanupReadyMs = performance.now() - cleanupStarted
       expect(errors).toEqual([])
-      runs.push({ scanToUsableMs, tilesReadyMs, cleanupReadyMs })
+      runs.push({
+        reducedMotion,
+        scanToUsableMs,
+        tilesActionableMs,
+        cleanupReadyMs,
+      })
     } finally {
       await context.close()
     }
   }
   const report = {
-    workload:
-      "production browser fixture; Playwright action/assertion latency; reduced motion",
+    workload: "production browser fixture; Playwright action/assertion latency",
     runs,
   }
   const directory = resolve("../../test-results")

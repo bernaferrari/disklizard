@@ -4,6 +4,7 @@ import { packagedContentViolations } from "./inspect-packaged-boundary"
 const requiredArchiveEntries = [
   "out/main/index.js",
   "out/main/native-parse-worker.js",
+  "out/main/scan-worker.js",
   "out/preload/index.js",
   "out/renderer/index.html",
   "out/renderer/disklizard-theme-preload.js",
@@ -58,6 +59,7 @@ describe("packaged standalone boundary", () => {
       rendererHtml: "",
     })
     expect(violations).toContain("missing archive entry: out/main/native-parse-worker.js")
+    expect(violations).toContain("missing archive entry: out/main/scan-worker.js")
     expect(violations).toContain("missing packaged native scanner")
   })
 })

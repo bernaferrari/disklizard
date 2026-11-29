@@ -27,8 +27,12 @@ function systemScheme(): "light" | "dark" {
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [scheme, setSchemeState] = React.useState<ColorScheme>(() => {
-    const saved = globalThis.localStorage?.getItem(STORAGE_KEY)
-    return saved === "light" || saved === "dark" ? saved : "system"
+    try {
+      const saved = globalThis.localStorage?.getItem(STORAGE_KEY)
+      return saved === "light" || saved === "dark" ? saved : "system"
+    } catch {
+      return "system"
+    }
   })
   const [system, setSystem] = React.useState<"light" | "dark">(() =>
     systemScheme()
@@ -57,8 +61,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       resolved,
       setScheme: (next) => {
         setSchemeState(next)
-        if (next === "system") globalThis.localStorage?.removeItem(STORAGE_KEY)
-        else globalThis.localStorage?.setItem(STORAGE_KEY, next)
+        try {
+          if (next === "system")
+            globalThis.localStorage?.removeItem(STORAGE_KEY)
+          else globalThis.localStorage?.setItem(STORAGE_KEY, next)
+        } catch {
+          // The in-memory preference still applies when storage is unavailable.
+        }
       },
     }),
     [scheme, resolved]

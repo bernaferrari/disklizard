@@ -23,9 +23,10 @@ import type { BaselineComparison } from "./scan-baseline"
  * shell only arranges them; nothing here knows about scan state.
  */
 
-export const segmentedTrack = "inline-flex h-8 shrink-0 items-center gap-0.5"
+export const segmentedTrack =
+  "inline-flex h-8 shrink-0 items-center gap-0.5 pointer-coarse:h-11"
 export const segmentedItem =
-  "inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-text-weak outline-none transition-[background-color,color] duration-150 hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] aria-pressed:bg-[var(--dl-well-strong)] aria-pressed:text-text-strong"
+  "inline-flex h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-text-weak outline-none transition-[background-color,color] duration-150 hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] aria-pressed:bg-[var(--dl-well-strong)] aria-pressed:text-text-strong"
 
 export function WorkspaceSwitch(props: {
   value: "explore" | "cleanup"
@@ -123,7 +124,7 @@ export function ChangesButton(props: {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        className={toolbarIconButton}
+        className={cn(toolbarIconButton, "pointer-coarse:size-11")}
         aria-label={language.t("disk.ui.changes")}
         title={language.t("disk.ui.changes")}
       >

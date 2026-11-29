@@ -212,7 +212,7 @@ export function DiskIndexPanel({
               <button
                 ref={searchTriggerRef}
                 type="button"
-                className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-text-weaker transition-colors outline-none hover:bg-[var(--dl-well-strong)] hover:text-text-weak focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
+                className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-text-weaker transition-colors outline-none hover:bg-[var(--dl-well-strong)] hover:text-text-weak focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] pointer-coarse:h-11"
                 aria-label={language.t("disk.search.label")}
                 aria-expanded={false}
                 onClick={() => openSearch()}

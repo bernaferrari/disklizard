@@ -60,10 +60,7 @@ function windowed(raw: number, range: readonly [number, number] | undefined) {
 
 export type MorphDirection = "toGrid" | "toMap"
 
-// Two readable steps (detail steps aside, then the shared shapes travel),
-// so the flight needs a little more time than a single crossfade.
-const TO_GRID_MS = 460
-const TO_MAP_MS = 460
+const VIEW_MORPH_MS = 280
 /** Tessellation stays within this many backing-store pixels of the true arc. */
 const MAX_SAGITTA = 0.5
 
@@ -83,7 +80,6 @@ export class ViewMorph {
   private dir: MorphDirection = "toGrid"
   private startTime = 0
   private pendingFirstFrame = false
-  private duration = 1
   private plans: FlightPlan[] = []
   private sources: Point[][] = []
   private destinations: Point[][] = []
@@ -146,7 +142,7 @@ export class ViewMorph {
     }
     this.tiles = tiles
     this.dir = dir
-    // One layout-free theme read per flight: a 500ms window tolerates a theme
+    // One layout-free theme read per flight: a short flight tolerates a theme
     // flip mid-morph, while per-frame getComputedStyle would thrash layout.
     this.border =
       getComputedStyle(this.canvasEl)
@@ -154,11 +150,6 @@ export class ViewMorph {
         .trim() || "#0c0c14"
     this.finished = done
     this.progress = onProgress ?? null
-    this.duration = this.reducedMotion()
-      ? 1
-      : dir === "toGrid"
-        ? TO_GRID_MS
-        : TO_MAP_MS
     const { cx, cy, maxR } = this.getCenter()
     this.plans = tiles.map((tile) => this.planFlight(tile))
     this.prepareGeometry(cx, cy, maxR)
@@ -224,12 +215,11 @@ export class ViewMorph {
     this.raf = null
     if (this.pendingFirstFrame) {
       this.pendingFirstFrame = false
-      this.startTime = now - (this.duration <= 1 ? this.duration : 0)
+      this.startTime = now
     }
-    const raw =
-      this.duration > 0
-        ? Math.min(1, (now - this.startTime) / this.duration)
-        : 1
+    const raw = this.reducedMotion()
+      ? 1
+      : Math.min(1, (now - this.startTime) / VIEW_MORPH_MS)
     this.draw(raw)
     this.progress?.(raw)
     if (raw >= 1) {

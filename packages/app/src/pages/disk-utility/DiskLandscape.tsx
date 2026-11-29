@@ -200,12 +200,13 @@ export function DiskLandscape({
         style={{
           visibility: scanMode !== "map" && !morphing ? "hidden" : "visible",
         }}
+        inert={morphing || scanMode !== "map"}
       >
         <canvas
           ref={(el: HTMLCanvasElement | null) => {
             setCanvasEl(el)
           }}
-          className="absolute inset-0 size-full [touch-action:none] outline-none"
+          className="absolute inset-0 size-full [touch-action:none] outline-none focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] focus-visible:ring-inset"
           tabIndex={0}
           role="region"
           data-map-size={visibleMapNode?.size ?? 0}

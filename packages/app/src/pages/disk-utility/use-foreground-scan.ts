@@ -35,7 +35,8 @@ export function useForegroundScan(api: DiskUtilityAPI | undefined) {
   ) {
     if (!api) throw new Error(diskLanguageText("disk.top.scannerDisconnected"))
     invalidate()
-    active.current = { id, focused: options.keepSource === true }
+    const request = { id, focused: options.keepSource === true }
+    active.current = request
     dispatch({
       type: "begin",
       total: options.total ?? 0,
@@ -52,7 +53,7 @@ export function useForegroundScan(api: DiskUtilityAPI | undefined) {
       ...session,
       finish: () => {
         session.finish()
-        if (active.current?.id === id) active.current = undefined
+        if (active.current === request) active.current = undefined
       },
     }
   }
@@ -60,6 +61,7 @@ export function useForegroundScan(api: DiskUtilityAPI | undefined) {
     progress,
     begin,
     invalidate,
+    activeRequest: () => active.current,
     complete: () => dispatch({ type: "complete" }),
     restore: (job: VolumeScanJob) => {
       invalidate()

@@ -430,6 +430,34 @@ describe("ViewMorph lifecycle", () => {
     }
   })
 
+  it("a reduced motion change mid-flight lands on the next frame", () => {
+    const options = { reducedMotion: false }
+    const { morph, clock, restore } = harness(options)
+    try {
+      let completions = 0
+      const progress: number[] = []
+      morph.play(
+        tiles(),
+        "toGrid",
+        () => completions++,
+        (fraction) => progress.push(fraction)
+      )
+      clock.tick(16)
+      clock.tick(16)
+      expect(morph.active).toBe(true)
+
+      options.reducedMotion = true
+      clock.tick(16)
+
+      expect(progress.at(-1)).toBe(1)
+      expect(completions).toBe(1)
+      expect(clock.pending).toBe(0)
+      expect(morph.active).toBe(false)
+    } finally {
+      restore()
+    }
+  })
+
   it("retargets to a moved center each frame after a resize", () => {
     const { morph, clock, restore, center, centerReads } = harness()
     try {

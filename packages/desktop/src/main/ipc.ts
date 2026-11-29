@@ -503,57 +503,55 @@ export function registerIpcHandlers(deps: Deps) {
               event.sender.send("disklizard:scan-progress", { ...progress, scanId: scanID })
           },
         }
-        try {
-          if (controller.signal.aborted || diskScans.get(owner) !== controller) return null
-          const result = await diskSnapshots.scan(
-            owner,
-            scanTarget,
-            scanOptions,
-            (update) => {
-              if (controller.signal.aborted || diskSnapshotRequests.get(owner) !== controller) return
-              if (event.sender.isDestroyed()) {
-                void stopDiskSnapshotOwner(owner)
-                return
-              }
-              diskDeleteAuthorizations.updateRoot(owner, senderID, update.root)
-              // `revision` is an additive renderer hint (stale-clone guard);
-              // the existing update shape stays backward compatible.
-              event.sender.send("disklizard:scan-update", { ...update, scanId: scanID })
-            },
-            rendererOptions.forceFresh,
-          )
-          if (controller.signal.aborted || diskScans.get(owner) !== controller) return null
-          diskDeleteAuthorizations.updateRoot(owner, senderID, result.root)
-          // Snapshot restores deliberately skip traversal. Tell the renderer
-          // the completion source so it never turns cache latency into a
-          // fictional throughput claim.
-          if (!event.sender.isDestroyed()) {
-            event.sender.send("disklizard:scan-progress", {
-              scanId: scanID,
-              filesScanned: latestProgress?.filesScanned ?? 0,
-              dirsScanned: latestProgress?.dirsScanned ?? 0,
-              currentPath: scanTarget,
-              size: result.root.size,
-              done: true,
-              percent: 100,
-              phase: "complete",
-              source: result.source,
-            })
-          }
-          log.info("disk scan ready", {
-            scanID,
-            elapsedMs: Date.now() - scanStartedAt,
-            afterNativeMs: nativeDoneAt ? Date.now() - nativeDoneAt : undefined,
+        if (controller.signal.aborted || diskScans.get(owner) !== controller) return null
+        const result = await diskSnapshots.scan(
+          owner,
+          scanTarget,
+          scanOptions,
+          (update) => {
+            if (controller.signal.aborted || diskSnapshotRequests.get(owner) !== controller) return
+            if (event.sender.isDestroyed()) {
+              void stopDiskSnapshotOwner(owner)
+              return
+            }
+            diskDeleteAuthorizations.updateRoot(owner, senderID, update.root)
+            // `revision` is an additive renderer hint (stale-clone guard);
+            // the existing update shape stays backward compatible.
+            event.sender.send("disklizard:scan-update", { ...update, scanId: scanID })
+          },
+          rendererOptions.forceFresh,
+        )
+        if (controller.signal.aborted || diskScans.get(owner) !== controller) return null
+        diskDeleteAuthorizations.updateRoot(owner, senderID, result.root)
+        // Snapshot restores deliberately skip traversal. Tell the renderer
+        // the completion source so it never turns cache latency into a
+        // fictional throughput claim.
+        if (!event.sender.isDestroyed()) {
+          event.sender.send("disklizard:scan-progress", {
+            scanId: scanID,
+            filesScanned: latestProgress?.filesScanned ?? 0,
+            dirsScanned: latestProgress?.dirsScanned ?? 0,
+            currentPath: scanTarget,
+            size: result.root.size,
+            done: true,
+            percent: 100,
+            phase: "complete",
             source: result.source,
           })
-          return result.root
-        } catch (error) {
-          // A superseded request no longer owns this scan ID's watcher or authority.
-          if (diskScans.get(owner) !== controller) return null
-          await stopDiskSnapshotOwner(owner)
-          if (controller.signal.aborted) return null
-          throw error
         }
+        log.info("disk scan ready", {
+          scanID,
+          elapsedMs: Date.now() - scanStartedAt,
+          afterNativeMs: nativeDoneAt ? Date.now() - nativeDoneAt : undefined,
+          source: result.source,
+        })
+        return result.root
+      } catch (error) {
+        // A superseded request no longer owns this scan ID's watcher or authority.
+        if (diskScans.get(owner) !== controller) return null
+        await stopDiskSnapshotOwner(owner)
+        if (controller.signal.aborted || diskScans.get(owner) !== controller) return null
+        throw error
       } finally {
         if (diskScans.get(owner) === controller) diskScans.delete(owner)
         dockProgress.delete(controller)
