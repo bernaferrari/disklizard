@@ -49,6 +49,38 @@ describe("reviewed deletion controller", () => {
     ])
   })
 
+  test("moves more than 4096 reviewed roots and retains successes across authorization failures", async () => {
+    const nodes = Array.from({ length: 4100 }, (_, i) =>
+      node(`/work/item-${i.toString().padStart(4, "0")}`)
+    )
+    let requests = 0
+    const denied = new Set<string>()
+    const moved: string[] = []
+    const result = await executeAuthorizedDeletionBatch({
+      nodes,
+      cleanupProtectionsReady: true,
+      authorize: async (paths) => {
+        expect(paths.length).toBeLessThanOrEqual(4096)
+        if (++requests === 2) {
+          for (const path of paths) denied.add(path)
+          throw new Error("Disconnected")
+        }
+        return paths.map((path) => ({ path, authorization: path }))
+      },
+      remove: async (node, token) => {
+        expect(token).toBe(node.path)
+        moved.push(node.path)
+      },
+      authorizationMismatchMessage: "Mismatch",
+    })
+    expect(requests).toBeGreaterThan(2)
+    expect(result.failed.map(({ node }) => node.path)).toEqual([...denied])
+    expect(moved).toEqual(
+      nodes.map((node) => node.path).filter((path) => !denied.has(path))
+    )
+    expect(result.removed.map((node) => node.path)).toEqual(moved)
+  })
+
   test("uses exact capability paths even on case-sensitive Windows directories", () => {
     expect(() =>
       resolveDeleteAuthorization(

@@ -182,6 +182,9 @@ export function DiskIndexPanel({
               <div className="mt-0.5 flex items-center gap-2">
                 <p className="text-[12.5px] text-text-weak tabular-nums">
                   {language.plural("disk.count.item", indexCount)}
+                  {!!treeRoot?.scanIssues?.unreadableCount && (
+                    <> · {language.t("disk.map.partial")}</>
+                  )}
                 </p>
               </div>
             </div>

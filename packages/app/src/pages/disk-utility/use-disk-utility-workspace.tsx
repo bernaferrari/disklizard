@@ -160,11 +160,11 @@ export function useDiskUtilityWorkspace() {
   )
   const view = scanWorkspace.phase === "home" ? "drives" : "scan"
   const {
-    root: treeRoot,
-    node: viewNode,
+    root: scannedRoot,
+    node: scannedView,
     label: scanLabel,
     sourcePath: scanSourcePath,
-    drive: scanDrive,
+    drive: originalDrive,
     focused: focusedExpansion,
   } = scanWorkspace
   const focusedScan = focusedExpansion ?? null
@@ -192,6 +192,30 @@ export function useDiskUtilityWorkspace() {
     language,
     visible: view === "drives",
   })
+
+  const scanDrive =
+    originalDrive &&
+    (drives.find((drive) =>
+      diskPathEquals(drive.path, originalDrive.path, platform.os)
+    ) ??
+      originalDrive)
+  const treeRoot = useMemo(
+    () => scannedRoot && includeHiddenSpace(scannedRoot, scanDrive),
+    [scannedRoot, scanDrive]
+  )
+  const viewNode = scannedView === scannedRoot ? treeRoot : scannedView
+
+  const baselineStorage = useMemo(
+    () => platform.storage?.("disklizard-baselines.dat"),
+    [platform.storage]
+  )
+  /** Git-style comparison with the previous session's scan of this root. */
+  const { comparison: sinceLastScan, recordCompletedScan } = useScanBaseline(
+    baselineStorage,
+    treeRoot,
+    scanSession.activeID,
+    scanning
+  )
 
   const foregroundScans = useForegroundScan(disk)
   const {
@@ -344,6 +368,7 @@ export function useDiskUtilityWorkspace() {
     togglePinnedLocation,
     toggleProtectedTree,
   } = useWorkspaceProtections({
+    settings,
     deleting,
     onLocksChanged: (locks) =>
       setCollection((items) =>
@@ -379,6 +404,7 @@ export function useDiskUtilityWorkspace() {
         foregroundScans.setSource(source)
     },
     onReady: (job) => {
+      if (job.tree) recordCompletedScan(job.id, job.tree)
       if (live.current.view === "drives" && !live.current.scanning) {
         live.current.openVolumeScan(job)
       } else {
@@ -515,17 +541,6 @@ export function useDiskUtilityWorkspace() {
         (left, right) => right.size - left.size
       ),
     [viewNode]
-  )
-  const baselineStorage = useMemo(
-    () => platform.storage?.("disklizard-baselines.dat"),
-    [platform.storage]
-  )
-  /** Git-style comparison with the previous session's scan of this root. */
-  const sinceLastScan = useScanBaseline(
-    baselineStorage,
-    treeRoot,
-    scanSession.activeID,
-    scanning
   )
   const sinceLastChanges = useMemo(
     () =>
@@ -993,6 +1008,7 @@ export function useDiskUtilityWorkspace() {
       scanHistory.seed(sessionID, scannedTree)
       const tree = includeHiddenSpace(asBrowseableRoot(scannedTree), drive)
       tree._label = label
+      recordCompletedScan(sessionID, tree)
       foregroundScans.complete()
       transitionScan({ type: "complete", id: sessionID, root: tree })
       browseHistory.reset(tree.path)

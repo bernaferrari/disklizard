@@ -15,18 +15,17 @@ export function desktopOS(): DiskLizardPlatform["os"] {
 }
 
 export function createDesktopStorage() {
-  const api = {
-    getItem: (key: string) => window.api.storeGet(key),
-    setItem: (key: string, value: string) => window.api.storeSet(key, value),
-    removeItem: (key: string) => window.api.storeDelete(key),
-    clear: () => window.api.storeClear(),
-    key: async (index: number) => (await window.api.storeKeys())[index],
-    getLength: () => window.api.storeLength(),
+  return (name?: string) => ({
+    getItem: (key: string) => window.api.storeGet(key, name),
+    setItem: (key: string, value: string) => window.api.storeSet(key, value, name),
+    removeItem: (key: string) => window.api.storeDelete(key, name),
+    clear: () => window.api.storeClear(name),
+    key: async (index: number) => (await window.api.storeKeys(name))[index],
+    getLength: () => window.api.storeLength(name),
     get length() {
-      return window.api.storeLength()
+      return window.api.storeLength(name)
     },
-  }
-  return () => api
+  })
 }
 
 export function createDiskLizardPlatform(updaterState: () => DiskLizardUpdaterState): DiskLizardPlatform {

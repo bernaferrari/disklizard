@@ -807,7 +807,7 @@ export const DISK_LANGUAGE_TEXT = {
   "disk.ui.issuesTotals": "Totals may be a little low.",
   "disk.ui.issuesMore": "And {count} more",
   "disk.ui.accountingTitle": "Shared storage not verified",
-  "disk.ui.collectorEmpty": "Select items to review",
+  "disk.ui.collectorEmpty": "Drop items here to review",
   "disk.ui.collectorDrop": "Drop to select",
   "disk.ui.collectorClear": "Clear",
   "disk.ui.selectionHint":
@@ -839,7 +839,7 @@ export const DISK_LANGUAGE_TEXT = {
   "disk.ui.cleanup.selected": "In your selection",
   "disk.ui.cleanup.location": "Location",
   "disk.ui.cleanup.unavailable": "Unavailable for cleanup",
-  "disk.ui.cleanup.search": "Search projects or paths",
+  "disk.ui.cleanup.search": "Search cleanup items",
   "disk.ui.cleanup.groupBy": "Group by",
   "disk.ui.cleanup.groupArtifact": "Artifact type",
   "disk.ui.cleanup.groupProject": "Project / location",
@@ -858,6 +858,10 @@ export const DISK_LANGUAGE_TEXT = {
 
   "disk.ui.cleanup.title": "Clean up",
   "disk.ui.cleanup.intro": "Nothing moves until you review your selection.",
+  "disk.ui.cleanup.readySize": "{size} can be recreated",
+  "disk.ui.cleanup.categories": "Jump to category",
+  "disk.ui.cleanup.inspector": "Inspecting · {category}",
+  "disk.map.partial": "Partial scan",
   "disk.ui.cleanup.summary": "{size} across {count}",
   "disk.ui.cleanup.ready": "Can be recreated",
   "disk.ui.cleanup.individual": "Check before removing",

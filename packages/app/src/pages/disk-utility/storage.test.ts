@@ -255,6 +255,19 @@ describe("includeHiddenSpace", () => {
     expect(canActOnNode(result.children[0])).toBe(false)
   })
 
+  it("reconciles an open map when refreshed capacity grows or shrinks", () => {
+    const first = includeHiddenSpace(root, drive)
+    expect(includeHiddenSpace(first, drive)).toBe(first)
+    const larger = includeHiddenSpace(first, { ...drive, used: 140 })
+    expect(larger.size).toBe(140)
+    expect(
+      larger.children.filter((node) => node.isHidden).map((node) => node.size)
+    ).toEqual([80])
+    const smaller = includeHiddenSpace(larger, { ...drive, used: 50 })
+    expect(smaller.size).toBe(root.size)
+    expect(smaller.children).toEqual(root.children)
+  })
+
   it("does not invent hidden space for folder scans or stale smaller drive totals", () => {
     expect(includeHiddenSpace(root)).toBe(root)
     expect(includeHiddenSpace(root, { ...drive, used: 50 })).toBe(root)

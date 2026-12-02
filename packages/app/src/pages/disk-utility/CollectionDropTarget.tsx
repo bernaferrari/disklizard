@@ -1,4 +1,4 @@
-import { Plus, Layers, Trash2, X } from "lucide-react"
+import { Import, Layers, Trash2, X } from "lucide-react"
 import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import type { DiskScanNode } from "./types"
@@ -85,7 +85,11 @@ export function CollectionDropTarget(props: {
         className="grid size-8 shrink-0 place-items-center text-text-weaker"
         aria-hidden
       >
-        {hasItems ? <Layers className="size-4" /> : <Plus className="size-4" />}
+        {hasItems ? (
+          <Layers className="size-4" />
+        ) : (
+          <Import className="size-4" />
+        )}
       </span>
       <span
         className={cn(

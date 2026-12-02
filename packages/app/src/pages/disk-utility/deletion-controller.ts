@@ -56,36 +56,55 @@ export async function executeAuthorizedDeletionBatch(input: {
   )
   if (actionable.length === 0) return { removed: [], failed: [] }
 
-  const outcomes = await input.authorize(actionable.map((node) => node.path))
+  // Acquire a small window of capabilities immediately before consuming them.
+  // Later authorization failures must preserve earlier successful moves.
+  const authorizationWindow = 64
+  const removed: DiskScanNode[] = []
+  const failed: Array<{ node: DiskScanNode; error: unknown }> = []
   let completed = 0
-  return runDeletionBatch(
-    actionable,
-    async (node) => {
-      try {
-        assertCleanupProtectionsReady(
-          input.currentCleanupProtectionsReady?.() ??
-            input.cleanupProtectionsReady,
-          input.cleanupProtectionsUnavailableMessage
-        )
-        const currentLocks = input.currentCleanupLocks?.() ?? locks
-        if (!canActOnNode(node, input.os, currentLocks)) {
-          throw new Error(
-            input.cleanupProtectionChangedMessage ??
-              "Cleanup protections changed — review this item again"
+  for (let start = 0; start < actionable.length; start += authorizationWindow) {
+    const window = actionable.slice(start, start + authorizationWindow)
+    let outcomes: DiskDeleteAuthorizationOutcome[]
+    try {
+      outcomes = await input.authorize(window.map((node) => node.path))
+    } catch (error) {
+      for (const node of window) failed.push({ node, error })
+      completed += window.length
+      input.onSettled?.(completed, actionable.length)
+      continue
+    }
+    const result = await runDeletionBatch(
+      window,
+      async (node) => {
+        try {
+          assertCleanupProtectionsReady(
+            input.currentCleanupProtectionsReady?.() ??
+              input.cleanupProtectionsReady,
+            input.cleanupProtectionsUnavailableMessage
           )
+          const currentLocks = input.currentCleanupLocks?.() ?? locks
+          if (!canActOnNode(node, input.os, currentLocks)) {
+            throw new Error(
+              input.cleanupProtectionChangedMessage ??
+                "Cleanup protections changed — review this item again"
+            )
+          }
+          const authorization = resolveDeleteAuthorization(
+            outcomes,
+            node.path,
+            input.authorizationMismatchMessage
+          )
+          return await input.remove(node, authorization)
+        } finally {
+          completed += 1
+          input.onSettled?.(completed, actionable.length)
         }
-        const authorization = resolveDeleteAuthorization(
-          outcomes,
-          node.path,
-          input.authorizationMismatchMessage
-        )
-        return await input.remove(node, authorization)
-      } finally {
-        completed += 1
-        input.onSettled?.(completed, actionable.length)
-      }
-    },
-    input.os,
-    locks
-  )
+      },
+      input.os,
+      locks
+    )
+    removed.push(...result.removed)
+    failed.push(...result.failed)
+  }
+  return { removed, failed }
 }

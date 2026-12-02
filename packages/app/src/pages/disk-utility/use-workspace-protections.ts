@@ -1,21 +1,22 @@
 import { useRef, useState } from "react"
 import { showToast } from "@/components/dl/toast"
-import { useLanguage, usePlatform, useSettings } from "./runtime"
+import { useLanguage, usePlatform, type useSettings } from "./runtime"
 import { isCleanupLock, toggleCleanupLock } from "./cleanup-lock"
 import { isPinnedScanLocation, togglePinnedScanLocation } from "./storage"
 import type { DiskCleanupLock } from "./types"
 
 /** Owns saved-location and cleanup-protection persistence and mutation exclusion. */
 export function useWorkspaceProtections({
+  settings,
   deleting,
   onLocksChanged,
 }: {
+  settings: ReturnType<typeof useSettings>
   deleting: boolean
   onLocksChanged(locks: DiskCleanupLock[]): void
 }) {
   const platform = usePlatform()
   const language = useLanguage()
-  const settings = useSettings()
   const pinnedLocations = settings.locations
   const cleanupLocks = settings.locks
   const cleanupLocksStatus = settings.cleanupLocksStatus

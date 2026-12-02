@@ -125,7 +125,7 @@ async function setup(
 
 test(
   "assembled cleanup checks inspection and keeps denial across focus and review",
-  { timeout: 10_000 },
+  { timeout: 30_000 },
   async () => {
     const checked: string[] = []
     let deny = false

@@ -138,12 +138,12 @@ export type DiskLizardAPI = {
 export type ElectronAPI = {
   disklizard: DiskLizardAPI
   updater: UpdaterAPI
-  storeGet: (key: string) => Promise<string | null>
-  storeSet: (key: string, value: string) => Promise<void>
-  storeDelete: (key: string) => Promise<void>
-  storeClear: () => Promise<void>
-  storeKeys: () => Promise<string[]>
-  storeLength: () => Promise<number>
+  storeGet: (key: string, name?: string) => Promise<string | null>
+  storeSet: (key: string, value: string, name?: string) => Promise<void>
+  storeDelete: (key: string, name?: string) => Promise<void>
+  storeClear: (name?: string) => Promise<void>
+  storeKeys: (name?: string) => Promise<string[]>
+  storeLength: (name?: string) => Promise<number>
   onMenuCommand: (cb: (id: string) => void) => () => void
   getPathForFile: (file: File) => string
   openExternal: (url: string) => void

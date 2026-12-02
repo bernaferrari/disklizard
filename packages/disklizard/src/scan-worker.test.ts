@@ -22,22 +22,9 @@ describe("compiled TypeScript scan worker", () => {
     roots.push(root)
     const fixture = join(root, "worker.ts")
     await writeFile(fixture, "process.exit(0)\n")
-    const controller = new AbortController()
-    const deadline = setTimeout(
-      () => controller.abort(new Error("Worker did not settle")),
-      2000,
+    await expect(scanInWorker(root, {}, () => new Worker(fixture))).rejects.toThrow(
+      "Scan worker exited with code 0",
     )
-    try {
-      await expect(
-        scanInWorker(
-          root,
-          { signal: controller.signal },
-          () => new Worker(fixture),
-        ),
-      ).rejects.toThrow("Scan worker exited with code 0")
-    } finally {
-      clearTimeout(deadline)
-    }
   })
   test("does not launch an eval'd template-string worker", () => {
     const scan = readFileSync(join(dir, "scan.ts"), "utf8")

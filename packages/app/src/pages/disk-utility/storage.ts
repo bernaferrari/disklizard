@@ -196,13 +196,15 @@ export function includeHiddenSpace(
   root: DiskScanNode,
   drive?: DiskDriveInfo
 ): DiskScanNode {
-  if (
-    !drive ||
-    !diskPathEquals(root.path, drive.path) ||
-    drive.used <= root.size
-  )
-    return root
-  const hiddenSize = drive.used - root.size
+  if (!drive || !diskPathEquals(root.path, drive.path)) return root
+  const previous = root.children.find((child) => child.isHidden)
+  const measuredSize = root.size - (previous?.size ?? 0)
+  const hiddenSize = Math.max(0, drive.used - measuredSize)
+  if (hiddenSize === (previous?.size ?? 0)) return root
+  const children = previous
+    ? root.children.filter((child) => child !== previous)
+    : root.children
+  if (!hiddenSize) return { ...root, size: measuredSize, children }
   const hidden: DiskScanNode = {
     name: diskLanguageText("disk.node.hiddenSpace"),
     path: `disklizard:hidden:${root.path}`,
@@ -217,7 +219,7 @@ export function includeHiddenSpace(
   return {
     ...root,
     size: drive.used,
-    children: [...root.children, hidden].sort((a, b) => b.size - a.size),
+    children: [...children, hidden].sort((a, b) => b.size - a.size),
   }
 }
 

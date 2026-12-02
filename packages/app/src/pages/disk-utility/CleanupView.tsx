@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { useId, useMemo, useState, useEffect, type KeyboardEvent } from "react"
 import {
@@ -28,6 +29,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
@@ -221,21 +223,25 @@ export function CleanupView(props: {
   const overlapping = props.summary.groups
     .flatMap((group) => group.items)
     .some((item) => item.accountingContributionBytes !== item.operationBytes)
-  // Same anatomy as Explore: the list owns the main pane edge to edge, the
-  // inspector is the right sidebar, and the selection lives in the same
-  // floating collector pill.
   return (
     <div className="flex min-h-0 w-full flex-1 max-[760px]:flex-col">
-      <section className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="shrink-0 px-8 pt-7 pb-4 max-[760px]:px-4 max-[760px]:pt-4">
+      <section className="@container relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="shrink-0 px-8 pt-7 pb-4 max-[760px]:px-4 max-[760px]:pt-4 @max-[680px]:px-4 @max-[680px]:pt-4">
           <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.03em] text-text-strong">
             {language.t("disk.ui.cleanup.title")}
           </h1>
           <div className="mt-0.5 flex items-center gap-0.5 text-[13px] text-text-weak tabular-nums">
-            {language.t("disk.ui.cleanup.summary", {
-              size: formatBytes(matchedBytes),
-              count: language.plural("disk.count.item", matchedItems.length),
-            })}
+            {ready.length
+              ? language.t("disk.ui.cleanup.readySize", {
+                  size: formatBytes(readyBytes),
+                })
+              : language.t("disk.ui.cleanup.summary", {
+                  size: formatBytes(matchedBytes),
+                  count: language.plural(
+                    "disk.count.item",
+                    matchedItems.length
+                  ),
+                })}
             <Popover>
               <PopoverTrigger
                 className="grid size-6 place-items-center rounded-md text-text-weaker outline-none hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] data-[popup-open]:bg-[var(--dl-well)]"
@@ -246,6 +252,15 @@ export function CleanupView(props: {
               <PopoverContent align="start" className="w-80 gap-2 p-4">
                 <p className="text-[13px] font-medium">
                   {language.t("disk.ui.cleanup.coverage")}
+                </p>
+                <p className="text-[13px] leading-5 text-text-weak">
+                  {language.t("disk.ui.cleanup.summary", {
+                    size: formatBytes(matchedBytes),
+                    count: language.plural(
+                      "disk.count.item",
+                      matchedItems.length
+                    ),
+                  })}
                 </p>
                 <p className="text-[13px] leading-5 text-text-weak">
                   {language.t("disk.ui.cleanup.explain", {
@@ -270,6 +285,17 @@ export function CleanupView(props: {
           {!empty ? (
             <CleanupOverview
               groups={groups}
+              onJump={(key) => {
+                const index = Math.max(
+                  ready.findIndex((group) => group.key === key),
+                  review.findIndex((group) => group.key === key)
+                )
+                if (index >= groupLimit)
+                  flushSync(() => setGroupLimit(index + 1))
+                document
+                  .getElementById(cleanupGroupAnchor(key))
+                  ?.scrollIntoView({ block: "start" })
+              }}
               colorFor={rows.colorFor}
               selectedBytes={(group) =>
                 group.items.reduce(
@@ -294,8 +320,8 @@ export function CleanupView(props: {
               {language.t("disk.ui.cleanup.partialScan")}
             </p>
           ) : null}
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <label className="relative flex h-9 min-w-48 flex-1 items-center">
+          <div className="mt-5 flex flex-wrap items-center gap-2 @max-[680px]:mt-3">
+            <label className="relative flex h-9 min-w-48 flex-1 items-center @max-[680px]:min-w-32">
               <Search
                 className="pointer-events-none absolute left-3 size-3.5 text-text-weaker"
                 aria-hidden
@@ -357,7 +383,7 @@ export function CleanupView(props: {
           data-cleanup-list
           role="region"
           aria-label={language.t("disk.ui.cleanup.list")}
-          className="min-h-0 min-w-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-5 pt-1 pb-24 max-[760px]:px-2"
+          className="min-h-0 min-w-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-5 pt-1 pb-3 max-[760px]:px-2"
         >
           <p id={listKeysId} className="sr-only">
             {language.t("disk.ui.cleanup.listKeys")}
@@ -397,7 +423,6 @@ export function CleanupView(props: {
           {ready.length > 0 ? (
             <Section
               title={language.t("disk.ui.cleanup.ready")}
-              meta={formatBytes(readyBytes)}
               action={
                 <Button
                   type="button"
@@ -454,10 +479,8 @@ export function CleanupView(props: {
             <ProtectedItems items={locked} {...rows} />
           ) : null}
         </div>
-        {!empty || props.collectionCount > 0 ? (
-          // The list scrolls under the collector; a short fade keeps rows
-          // from colliding with it.
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-[88px] items-end bg-[linear-gradient(to_top,var(--background-base)_45%,transparent)] px-4 pb-3.5">
+        {props.collectionCount > 0 ? (
+          <div className="flex shrink-0 items-center border-t border-[var(--dl-separator)] px-4 py-2">
             <div className="pointer-events-auto max-w-full min-w-0">
               <CollectionDropTarget
                 node={null}
@@ -539,7 +562,9 @@ function ToolbarSelect<T extends string>(props: {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={cleanupToolbarControl}>
-        <span className="text-text-weak">{props.label}</span>
+        <span className="text-text-weak @max-[680px]:sr-only">
+          {props.label}
+        </span>
         <span className="font-medium text-text-strong">{current?.label}</span>
         <ChevronDown className="size-3.5 text-text-weaker" aria-hidden />
       </DropdownMenuTrigger>
@@ -592,6 +617,7 @@ function GroupBadge(props: { icon: LucideIcon; color: string }) {
  */
 function CleanupOverview(props: {
   groups: readonly CleanupGroup[]
+  onJump: (key: string) => void
   colorFor: (key: string) => string
   selectedBytes: (group: CleanupGroup) => number
 }) {
@@ -622,7 +648,10 @@ function CleanupOverview(props: {
   const legend = groups.slice(0, 6)
   return (
     <div className="mt-5 max-w-[880px]">
-      <div className="flex h-3 w-full gap-[3px]" aria-hidden>
+      <div
+        className="flex h-3 w-full gap-[3px] @max-[680px]:hidden"
+        aria-hidden
+      >
         {groups.map((group) => {
           const color = props.colorFor(group.key)
           const selected = Math.min(1, group.selected / group.bytes)
@@ -644,9 +673,27 @@ function CleanupOverview(props: {
           )
         })}
       </div>
+      <div className="hidden @max-[680px]:block">
+        <DropdownMenu>
+          <DropdownMenuTrigger className={cleanupToolbarControl}>
+            {language.t("disk.ui.cleanup.categories")}
+            <ChevronDown className="size-3.5" aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {groups.map(({ key, group, bytes }) => (
+              <DropdownMenuItem key={key} onClick={() => props.onJump(key)}>
+                {group.label ?? language.t(group.labelKey)}
+                <span className="ml-auto pl-3 text-text-weak">
+                  {formatBytes(bytes)}
+                </span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       {/* Each kind is one pill — icon, name and size on its own tint — so a
           size can never be read as belonging to its neighbour. */}
-      <ul className="mt-3 flex flex-wrap gap-1.5">
+      <ul className="mt-3 flex flex-wrap gap-1.5 @max-[680px]:hidden">
         {legend.map((group) => {
           const color = props.colorFor(group.key)
           const Icon = CATEGORY_ICON[group.group.labelKey] ?? Box
@@ -658,11 +705,7 @@ function CleanupOverview(props: {
                 style={{
                   background: `color-mix(in oklab, ${color} 16%, transparent)`,
                 }}
-                onClick={() =>
-                  document
-                    .getElementById(cleanupGroupAnchor(group.key))
-                    ?.scrollIntoView({ block: "start", behavior: "smooth" })
-                }
+                onClick={() => props.onJump(group.key)}
               >
                 <Icon
                   className="size-3.5 shrink-0"
@@ -688,7 +731,6 @@ function CleanupOverview(props: {
 function Section(props: {
   title: string
   description?: string
-  meta?: string
   action?: React.ReactNode
   children: React.ReactNode
 }) {
@@ -698,11 +740,6 @@ function Section(props: {
         <div className="min-w-0 flex-1">
           <h2 className="flex items-baseline gap-2 text-[13px] font-semibold text-text-strong">
             {props.title}
-            {props.meta ? (
-              <span className="font-normal text-text-weak tabular-nums">
-                {props.meta}
-              </span>
-            ) : null}
           </h2>
           {props.description ? (
             <p className="mt-0.5 truncate text-[12px] text-text-weaker">
@@ -1010,7 +1047,10 @@ function ItemRow(
       className={cn(
         "flex min-h-[52px] items-center gap-3 rounded-lg py-1",
         props.nested ? "pl-4" : "pl-3",
-        active ? "bg-[var(--dl-well)]" : "hover:bg-[var(--dl-row-hover)]"
+        collected || included
+          ? "bg-[var(--dl-well)]"
+          : "hover:bg-[var(--dl-row-hover)]",
+        active && "shadow-[inset_2px_0_var(--dl-focus)]"
       )}
     >
       <CheckBox

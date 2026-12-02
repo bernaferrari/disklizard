@@ -54,6 +54,8 @@ function getDeletionHistory() {
 }
 
 const DISKLIZARD_RENDERER_STORE = "disklizard.dat"
+const BASELINE_STORE = "disklizard-baselines.dat"
+const MAX_BASELINE_ROOTS = 32
 const DISKLIZARD_STORAGE_KEYS = new Set(["pinned-locations", "cleanup-locks"])
 const MAX_DISKLIZARD_STORAGE_BYTES = 1024 * 1024
 const MIN_RENDERER_ZOOM_FACTOR = 0.2
@@ -80,11 +82,24 @@ const DESKTOP_MENU_ACTIONS: Readonly<Record<DesktopMenuAction, true>> = {
   "window.toggleMaximize": true,
 }
 
-function diskLizardStorageKey(value: unknown) {
-  if (typeof value !== "string" || !DISKLIZARD_STORAGE_KEYS.has(value)) {
-    throw new Error("Invalid DiskLizard storage key")
+function rendererStoreName(name: unknown) {
+  if (name === undefined || name === DISKLIZARD_RENDERER_STORE) return DISKLIZARD_RENDERER_STORE
+  if (name === BASELINE_STORE) return BASELINE_STORE
+  throw new Error("Invalid DiskLizard storage name")
+}
+
+function validRendererKey(key: unknown, name: string): key is string {
+  if (typeof key !== "string") return false
+  if (name === BASELINE_STORE) {
+    return key.startsWith("baseline:") && key.length > "baseline:".length && key.length <= 65_536 && !key.includes("\0")
   }
-  return value
+  return DISKLIZARD_STORAGE_KEYS.has(key)
+}
+
+function rendererStoreEntry(input: unknown, namespace: unknown) {
+  const name = rendererStoreName(namespace)
+  if (!validRendererKey(input, name)) throw new Error("Invalid DiskLizard storage key")
+  return { name, key: input, store: getStore(name) }
 }
 
 function serializeDiskLizardStorageValue(value: unknown) {
@@ -703,36 +718,39 @@ export function registerIpcHandlers(deps: Deps) {
     if (!bundle) throw new Error("Invalid native translation bundle")
     deps.setNativeTranslations(bundle)
   })
-  handle("disklizard:store-get", (_event: IpcMainInvokeEvent, input: unknown) => {
-    const key = diskLizardStorageKey(input)
-    const store = getStore(DISKLIZARD_RENDERER_STORE)
-    if (!store.has(key)) return null
-    return serializeDiskLizardStorageValue(store.get(key))
+  handle("disklizard:store-get", (_event: IpcMainInvokeEvent, input: unknown, namespace?: unknown) => {
+    const { key, store } = rendererStoreEntry(input, namespace)
+    return store.has(key) ? serializeDiskLizardStorageValue(store.get(key)) : null
   })
-  handle("disklizard:store-set", (_event: IpcMainInvokeEvent, input: unknown, value: unknown) => {
-    const key = diskLizardStorageKey(input)
+  handle("disklizard:store-set", (_event: IpcMainInvokeEvent, input: unknown, value: unknown, namespace?: unknown) => {
+    const { name, key, store } = rendererStoreEntry(input, namespace)
     if (typeof value !== "string" || Buffer.byteLength(value, "utf8") > MAX_DISKLIZARD_STORAGE_BYTES) {
       throw new Error("Invalid DiskLizard storage value")
     }
-    getStore(DISKLIZARD_RENDERER_STORE).set(key, value)
+    if (name === BASELINE_STORE) {
+      // Keep recent roots in write order. Publish the new value and eviction together.
+      const retained = Object.entries(store.store).filter(([existing]) => existing !== key).slice(1 - MAX_BASELINE_ROOTS)
+      store.store = Object.fromEntries([...retained, [key, value]])
+    } else {
+      store.set(key, value)
+    }
   })
-  handle("disklizard:store-delete", (_event: IpcMainInvokeEvent, input: unknown) => {
-    const key = diskLizardStorageKey(input)
-    getStore(DISKLIZARD_RENDERER_STORE).delete(key)
-    void removeStoreFileIfEmpty(DISKLIZARD_RENDERER_STORE)
+  handle("disklizard:store-delete", (_event: IpcMainInvokeEvent, input: unknown, namespace?: unknown) => {
+    const { name, key, store } = rendererStoreEntry(input, namespace)
+    store.delete(key)
+    void removeStoreFileIfEmpty(name)
   })
-  handle("disklizard:store-clear", () => {
-    getStore(DISKLIZARD_RENDERER_STORE).clear()
-    void removeStoreFileIfEmpty(DISKLIZARD_RENDERER_STORE)
+  handle("disklizard:store-clear", (_event: IpcMainInvokeEvent, namespace?: unknown) => {
+    const name = rendererStoreName(namespace)
+    getStore(name).clear()
+    void removeStoreFileIfEmpty(name)
   })
-  handle("disklizard:store-keys", () => {
-    const store = getStore(DISKLIZARD_RENDERER_STORE)
-    return Object.keys(store.store).filter((key) => DISKLIZARD_STORAGE_KEYS.has(key))
-  })
-  handle("disklizard:store-length", () => {
-    const store = getStore(DISKLIZARD_RENDERER_STORE)
-    return Object.keys(store.store).filter((key) => DISKLIZARD_STORAGE_KEYS.has(key)).length
-  })
+  const rendererStoreKeys = (_event: IpcMainInvokeEvent, namespace?: unknown) => {
+    const name = rendererStoreName(namespace)
+    return Object.keys(getStore(name).store).filter((key) => validRendererKey(key, name))
+  }
+  handle("disklizard:store-keys", rendererStoreKeys)
+  handle("disklizard:store-length", (event: IpcMainInvokeEvent, namespace?: unknown) => rendererStoreKeys(event, namespace).length)
 
   on("open-external", (_event: IpcMainEvent, url: unknown) => {
     if (typeof url !== "string" || !url || url.includes("\0")) throw new Error("Invalid external URL")

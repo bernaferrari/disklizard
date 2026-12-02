@@ -67,12 +67,12 @@ const api: ElectronAPI = {
     check: () => ipcRenderer.invoke("updater-check"),
     install: () => ipcRenderer.invoke("updater-install"),
   },
-  storeGet: (key) => ipcRenderer.invoke("disklizard:store-get", key),
-  storeSet: (key, value) => ipcRenderer.invoke("disklizard:store-set", key, value),
-  storeDelete: (key) => ipcRenderer.invoke("disklizard:store-delete", key),
-  storeClear: () => ipcRenderer.invoke("disklizard:store-clear"),
-  storeKeys: () => ipcRenderer.invoke("disklizard:store-keys"),
-  storeLength: () => ipcRenderer.invoke("disklizard:store-length"),
+  storeGet: (key, name) => ipcRenderer.invoke("disklizard:store-get", key, name),
+  storeSet: (key, value, name) => ipcRenderer.invoke("disklizard:store-set", key, value, name),
+  storeDelete: (key, name) => ipcRenderer.invoke("disklizard:store-delete", key, name),
+  storeClear: (name) => ipcRenderer.invoke("disklizard:store-clear", name),
+  storeKeys: (name) => ipcRenderer.invoke("disklizard:store-keys", name),
+  storeLength: (name) => ipcRenderer.invoke("disklizard:store-length", name),
 
   onMenuCommand: (cb) => {
     const handler = (_: unknown, id: string) => cb(id)

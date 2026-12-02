@@ -48,6 +48,22 @@ describe("scan baseline", () => {
     file("/big.bin", 40 * GB),
   ])
 
+  it("reports additions and removals directly under a Windows volume root", () => {
+    const root = "C:\\"
+    const oldFile = file(root + "old.bin", GB)
+    const newFile = file(root + "new.bin", GB)
+    const { changes } = compareBaselines(
+      captureBaseline(dir(root, [oldFile])),
+      captureBaseline(dir(root, [newFile]))
+    )
+    expect(changes).toContainEqual(
+      expect.objectContaining({ path: oldFile.path, kind: "removed" })
+    )
+    expect(changes).toContainEqual(
+      expect.objectContaining({ path: newFile.path, kind: "added" })
+    )
+  })
+
   it("reports the deepest explaining change, not every ancestor", () => {
     const result = compareBaselines(
       captureBaseline(before, 1),
@@ -79,4 +95,16 @@ it("does not report budget-omitted files as removed", () => {
     captureBaseline(after, 2, { maxEntries: 3 })
   )
   expect(result.changes.some((change) => change.kind === "removed")).toBe(false)
+})
+
+it("keeps fingerprints with long paths within the desktop persistence budget", () => {
+  const parent = "/" + "界".repeat(150)
+  const children = Array.from({ length: 2000 }, (_, index) =>
+    dir(parent + "/" + index, [file(parent + "/" + index + "/payload", GB)])
+  )
+  const baseline = captureBaseline(dir(parent, children))
+  expect(Object.keys(baseline.entries).length).toBeGreaterThan(1)
+  expect(
+    new TextEncoder().encode(JSON.stringify(baseline)).length
+  ).toBeLessThanOrEqual(1024 * 1024)
 })

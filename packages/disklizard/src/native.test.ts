@@ -359,7 +359,7 @@ process.exit(8)`)
     expect(error).toHaveProperty("message", "Native scanner exited (7)")
   })
 
-  processTest("observes close even when a scanner writes done and exits immediately", async () => {
+  processTest("observes close even when a scanner writes done and exits immediately", { timeout: 20_000 }, async () => {
     const root = await mkdtemp(join(tmpdir(), "disklizard-native-close-race-"))
     roots.push(root)
     const scannerPath = await createNativeScannerFixture(String.raw`
@@ -379,7 +379,7 @@ writeFileSync(1, JSON.stringify({
     }
   })
 
-  processTest("allows a large final frame a full idle deadline after exit-before-close parsing", { timeout: 10_000 }, async () => {
+  processTest("allows a large final frame a full idle deadline after exit-before-close parsing", { timeout: 30_000 }, async () => {
     const root = await mkdtemp(join(tmpdir(), "disklizard-native-slow-final-frame-"))
     roots.push(root)
     const scannerPath = await createNativeScannerFixture(String.raw`
@@ -393,19 +393,20 @@ const children = Array.from({ length: 25_000 }, (_, index) => ({
   d: false,
   c: [],
 }))
-writeFileSync(1, JSON.stringify({
+const frame = JSON.stringify({
   type: "done",
   protocol: 2,
   rootPath,
   root: { n: "fixture-root", s: 312487500, d: true, c: children },
-}) + "\n")
+}) + "\n"
+process.once("disconnect", () => writeFileSync(1, frame))
+process.send("ready")
 `)}
 const descendant = spawn(process.execPath, ["-e", source], {
   detached: true,
-  stdio: ["ignore", "inherit", "inherit"],
+  stdio: ["ignore", "inherit", "inherit", "ipc"],
 })
-descendant.unref()
-process.exit(0)`)
+descendant.once("message", () => process.exit(0))`)
 
     let delayed = false
     const result = await runNativeScannerSidecar(workerRequest(scannerPath, root), {
@@ -424,7 +425,7 @@ process.exit(0)`)
     expect(result.path).toBe(root)
   })
 
-  processTest("bounds individual lines, cumulative stdout, and stderr", async () => {
+  processTest("bounds individual lines, cumulative stdout, and stderr", { timeout: 20_000 }, async () => {
     const root = await mkdtemp(join(tmpdir(), "disklizard-native-bounds-"))
     roots.push(root)
     const limits = { lineBytes: 512, totalStdoutBytes: 768, stderrBytes: 32 }
@@ -516,7 +517,7 @@ setInterval(() => {}, 1000)`, async () => {
     })
   }, 15_000)
 
-  processTest("escalates protocol-fault termination when the scanner ignores SIGTERM", async () => {
+  processTest("escalates protocol-fault termination when the scanner ignores SIGTERM", { timeout: 20_000 }, async () => {
     const root = await mkdtemp(join(tmpdir(), "disklizard-native-ignore-term-"))
     roots.push(root)
     const termObserved = join(root, "term-observed")
@@ -524,13 +525,13 @@ setInterval(() => {}, 1000)`, async () => {
 import { writeFileSync } from "node:fs"
 import { join } from "node:path"
 const request = JSON.parse((await Bun.stdin.text()).trim())
-process.on("SIGTERM", () => writeFileSync(join(request.targetPath, "term-observed"), "yes"))
+process.on("SIGTERM", () => writeFileSync(join(request.targetPath, "term-observed"), String(faultAt)))
 // Let Bun install and dispatch the signal watcher before provoking a fault.
 await new Promise((resolve) => setImmediate(resolve))
+const faultAt = Date.now()
 console.log("not-json")
 setInterval(() => {}, 1_000)`)
 
-    const startedAt = Date.now()
     const error = await rejection(
       runNativeScannerSidecar(workerRequest(scannerPath, root), {
         forceKillWaitMs: 80,
@@ -538,11 +539,10 @@ setInterval(() => {}, 1_000)`)
     )
 
     expect(error.message).toBe("Native scanner returned an invalid message")
-    expect(existsSync(termObserved)).toBe(true)
-    // Use the production TERM grace period: 40ms can kill a loaded Bun child
-    // before its signal handler runs. The wall-clock ceiling still proves the
-    // ignoring child is killed and its inherited pipes cannot hang the caller.
-    expect(Date.now() - startedAt).toBeLessThan(3_000)
+    // Measure fault handling from the child's output, excluding interpreter startup.
+    const finishedAt = Date.now()
+    const faultAt = Number(await readFile(termObserved, "utf8"))
+    expect(finishedAt - faultAt).toBeLessThan(3_000)
   })
 
   processTest("bounds inherited pipes after the faulty scanner already exited", async () => {

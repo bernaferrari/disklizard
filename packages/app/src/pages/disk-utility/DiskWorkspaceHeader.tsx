@@ -1,6 +1,13 @@
+import { Bookmark } from "lucide-react"
+import { useLanguage, usePlatform } from "./runtime"
 import { ChangesPanel } from "./ChangesPanel"
 import { DiskAppMenu } from "./DiskAppMenu"
-import { ChangesButton, ViewSwitch, WorkspaceSwitch } from "./ExplorerChrome"
+import {
+  ChangesButton,
+  toolbarIconButton,
+  ViewSwitch,
+  WorkspaceSwitch,
+} from "./ExplorerChrome"
 import { LocationNavigation } from "./LocationNavigation"
 import type { createDiskBrowseHistoryController } from "./browse-history-controller"
 import type { ScanInvestigationLens } from "./scan-investigation"
@@ -80,6 +87,11 @@ export function DiskWorkspaceHeader({
   reveal,
   showPathInMap,
 }: DiskWorkspaceHeaderProps) {
+  const platform = usePlatform()
+  const language = useLanguage()
+  const saveLabel = language.t(
+    currentScanPinned ? "disk.top.unsave" : "disk.common.saveLocation"
+  )
   return (
     <header
       className="dl-topbar relative z-20 flex h-[52px] shrink-0 items-center gap-2 px-3"
@@ -130,6 +142,24 @@ export function DiskWorkspaceHeader({
           className="flex shrink-0 items-center gap-2 pl-2"
           inert={scanning ? true : undefined}
         >
+          {platform.os === "macos" && !scanning ? (
+            <button
+              type="button"
+              className={toolbarIconButton}
+              aria-label={saveLabel}
+              title={saveLabel}
+              disabled={pinMutationPending}
+              onClick={() =>
+                void togglePinnedLocation(scanSourcePath, scanLabel)
+              }
+            >
+              <Bookmark
+                className="size-4"
+                fill={currentScanPinned ? "currentColor" : "none"}
+                aria-hidden
+              />
+            </button>
+          ) : null}
           {!cleanupWorkspace ? (
             <ViewSwitch
               value={scanMode}
@@ -140,7 +170,7 @@ export function DiskWorkspaceHeader({
           ) : null}
           {/* Only offer Changes once there is something to show: a previous
               scan to compare against, or live changes since this one. */}
-          {(sinceLastScan?.changes.length ?? 0) > 0 ||
+          {sinceLastScan ||
           historyChangeCount > 0 ||
           recentChanges.length > 0 ||
           currentHistoryEntries.length > 0 ? (

@@ -12,6 +12,7 @@ type RegisteredHandler = (...args: unknown[]) => unknown
 const handlers = new Map<string, RegisteredHandler>()
 const appEvents = Object.assign(new EventEmitter(), { getPath: () => "/tmp/disklizard-ipc-test" })
 const rendererStore = new Map<string, unknown>()
+const baselineStore = new Map<string, unknown>()
 let rendererStoreReadError: Error | undefined
 let driveDiscoveryError: Error | undefined
 const requestedStoreNames: string[] = []
@@ -72,17 +73,22 @@ mock.module("./native-translations", () => ({ nativeT: (key: string) => key }))
 mock.module("./store", () => ({
   getStore: (name: string) => {
     requestedStoreNames.push(name)
+    const values = name === "disklizard-baselines.dat" ? baselineStore : rendererStore
     return {
       get: (key: string) => {
         if (rendererStoreReadError) throw rendererStoreReadError
-        return rendererStore.get(key)
+        return values.get(key)
       },
-      has: (key: string) => rendererStore.has(key),
-      set: (key: string, value: string) => rendererStore.set(key, value),
-      delete: (key: string) => rendererStore.delete(key),
-      clear: () => rendererStore.clear(),
+      has: (key: string) => values.has(key),
+      set: (key: string, value: string) => values.set(key, value),
+      delete: (key: string) => values.delete(key),
+      clear: () => values.clear(),
+      set store(entries: Record<string, unknown>) {
+        values.clear()
+        for (const [key, value] of Object.entries(entries)) values.set(key, value)
+      },
       get store() {
-        return Object.fromEntries(rendererStore)
+        return Object.fromEntries(values)
       },
     }
   },
@@ -302,6 +308,22 @@ describe("disk snapshot IPC lifecycle", () => {
     expect(() => setStore(event(sender), "pinned-locations", "[]")).not.toThrow()
     expect(requestedStoreNames.at(-1)).toBe("disklizard.dat")
     expect(rendererStore.get("pinned-locations")).toBe("[]")
+  })
+
+  test("retains the last 32 baseline roots separately from cleanup settings", () => {
+    const sender = event(new FakeSender(43))
+    const read = handlers.get("disklizard:store-get")!
+    const write = handlers.get("disklizard:store-set")!
+    const name = "disklizard-baselines.dat"
+    for (let i = 0; i < 32; i++) write(sender, `baseline:/projects/${i}`, "first", name)
+    write(sender, "baseline:/projects/0", "updated", name)
+    write(sender, "baseline:/projects/new", "new", name)
+    expect(read(sender, "baseline:/projects/0", name)).toBe("updated")
+    expect(read(sender, "baseline:/projects/1", name)).toBeNull()
+    expect(handlers.get("disklizard:store-length")!(sender, name)).toBe(32)
+    expect(() => read(sender, "baseline:/projects/0")).toThrow("Invalid DiskLizard storage key")
+    expect(() => write(sender, "cleanup-locks", "[]", name)).toThrow("Invalid DiskLizard storage key")
+    expect(() => read(sender, "baseline:/", "../../user")).toThrow("Invalid DiskLizard storage name")
   })
 
   test("returns null only for missing values and rejects invalid legacy values", () => {

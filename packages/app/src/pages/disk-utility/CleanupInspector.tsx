@@ -67,7 +67,9 @@ export function CleanupInspector(props: {
           className="truncate text-[12.5px] text-text-weak"
           title={item.node.path}
         >
-          {props.category}
+          {language.t("disk.ui.cleanup.inspector", {
+            category: props.category,
+          })}
         </p>
         <h2
           id={`${props.id}-title`}

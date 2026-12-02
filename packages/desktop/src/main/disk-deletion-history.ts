@@ -79,10 +79,16 @@ export class DiskDeletionHistory {
     if (bytes > DELETION_HISTORY_BYTES) return
     await this.load()
     const row = { entry, line, bytes }
-    if (this.bytes + bytes > DELETION_HISTORY_BYTES || this.lines!.length >= DELETION_HISTORY_ENTRIES ||
-      this.lines!.some(({ entry }) => entry.deletedAt < this.now() - DELETION_HISTORY_AGE_MS)) {
-      // Leave headroom so reaching the cap does not trigger a rewrite per deletion.
-      this.lines = this.lines!.slice(Math.ceil(this.lines!.length * 0.2))
+    const lines = this.lines!
+    const cutoff = this.now() - DELETION_HISTORY_AGE_MS
+    const expired = lines.some(({ entry }) => entry.deletedAt < cutoff)
+    if (expired || this.bytes + bytes > DELETION_HISTORY_BYTES || lines.length >= DELETION_HISTORY_ENTRIES) {
+      const current = expired ? lines.filter(({ entry }) => entry.deletedAt >= cutoff) : lines
+      const currentBytes = expired ? current.reduce((sum, record) => sum + record.bytes, 0) : this.bytes
+      // Leave headroom only when the current records exceed a capacity limit.
+      this.lines = currentBytes + bytes > DELETION_HISTORY_BYTES || current.length >= DELETION_HISTORY_ENTRIES
+        ? current.slice(Math.ceil(current.length * 0.2))
+        : current
       this.lines.push(row)
       await this.compact()
     } else {

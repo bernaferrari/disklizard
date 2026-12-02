@@ -55,25 +55,25 @@ const steps = [
     name: "scanner and TUI",
     cwd: scannerCwd,
     tests: scannerTests,
-    args: ["test", ...scannerTests],
+    args: scannerTests,
   },
   {
     name: "desktop DiskLizard suite",
     cwd: desktopCwd,
     tests: desktopTests,
-    args: ["test", "--isolate", ...desktopTests],
+    args: ["--isolate", ...desktopTests],
   },
   {
     name: "storage interface",
     cwd: appCwd,
     tests: [...coreTests, ...storageTests],
-    args: ["test", "--preload", "./happydom.ts", ...coreTests, ...storageTests],
+    args: ["--preload", "./happydom.ts", ...coreTests, ...storageTests],
   },
   {
     name: "standalone localization",
     cwd: appCwd,
     tests: localizationTests,
-    args: ["test", "--preload", "./happydom.ts", ...localizationTests],
+    args: ["--preload", "./happydom.ts", ...localizationTests],
   },
 ]
 
@@ -87,7 +87,9 @@ const summary: Array<{ name: string; discovered: number; status: number; duratio
 for (const step of steps) {
   console.log(`\n[test:disklizard] ${step.name}`)
   const startedAt = Date.now()
-  const result = spawnSync("bun", step.args, { cwd: step.cwd, stdio: "inherit" })
+  // Starting workers, rendering workspaces and writing fixtures can exceed Bun's
+  // five-second default. Lifecycle tests assert the scanner's own deadlines.
+  const result = spawnSync("bun", ["test", "--timeout", "30000", ...step.args], { cwd: step.cwd, stdio: "inherit" })
   const status = result.status ?? 1
   summary.push({ name: step.name, discovered: step.tests.length, status, durationMs: Date.now() - startedAt })
   if (result.status !== 0) {

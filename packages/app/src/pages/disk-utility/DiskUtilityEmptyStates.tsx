@@ -196,6 +196,7 @@ export function CenterOverlay(props: {
   hovered?: DiskScanNode | null
 }) {
   const reducedMotion = useReducedMotion()
+  const language = useLanguage()
   const shown = props.hovered ?? props.node
   // A new folder's total waits until the map has carried it into the
   // center; hover readouts stay instant.
@@ -227,6 +228,11 @@ export function CenterOverlay(props: {
                 {unit}
               </span>
             </p>
+            {!!shown.scanIssues?.unreadableCount && (
+              <p className="mt-1 text-[11px] leading-tight text-text-weak">
+                {language.t("disk.map.partial")}
+              </p>
+            )}
           </motion.div>
         ) : null}
       </div>

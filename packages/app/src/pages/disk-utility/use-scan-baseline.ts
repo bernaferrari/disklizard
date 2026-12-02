@@ -10,12 +10,12 @@ import {
 } from "./scan-baseline"
 import type { DiskScanNode } from "./types"
 
-/**
- * Compare the open scan with the fingerprint saved by the previous session
- * for the same root, then save the new fingerprint. The previous baseline is
- * read once per session, so live updates and in-app cleanup keep diffing
- * against “last time”, not against a moment ago.
- */
+type ScanComparison = {
+  previous: Promise<ScanBaseline | undefined>
+  completed: ScanBaseline
+}
+
+/** A watcher changes the displayed comparison. Only a completed root scan advances its baseline. */
 export function useScanBaseline(
   storage: SyncStorage | AsyncStorage | undefined,
   root: DiskScanNode | null,
@@ -23,41 +23,57 @@ export function useScanBaseline(
   scanning: boolean
 ) {
   const [comparison, setComparison] = useState<BaselineComparison | null>(null)
-  const previous = useRef(new Map<string, Promise<ScanBaseline | undefined>>())
+  const sessions = useRef(new Map<string, ScanComparison>())
+  const historyIO = useRef(Promise.resolve())
+  const captures = useRef(new WeakMap<DiskScanNode, ScanBaseline>())
+
+  function recordCompletedScan(sessionKey: string, root: DiskScanNode) {
+    if (!storage) return
+    const key = baselineStorageKey(root.path)
+    const id = JSON.stringify([sessionKey, root.path])
+    const prior = sessions.current.get(id)?.completed
+    const previous = prior
+      ? Promise.resolve(prior)
+      : historyIO.current
+          .then(() => storage.getItem(key))
+          .then(decodeBaseline, () => undefined)
+    const completed = captureBaseline(root)
+    captures.current.set(root, completed)
+    sessions.current.delete(id)
+    sessions.current.set(id, { previous, completed })
+    if (sessions.current.size > 32) {
+      const oldest = sessions.current.keys().next()
+      if (!oldest.done) sessions.current.delete(oldest.value)
+    }
+    historyIO.current = Promise.all([historyIO.current, previous])
+      .then(() => storage.setItem(key, JSON.stringify(completed)))
+      .catch(() => undefined)
+  }
 
   useEffect(() => {
-    if (!storage || !root || !sessionKey || scanning) return undefined
-    let alive = true
-    const key = baselineStorageKey(root.path)
-    const session = JSON.stringify([sessionKey, root.path])
-    if (!previous.current.has(session)) {
-      previous.current.set(
-        session,
-        Promise.resolve(storage.getItem(key)).then(
-          decodeBaseline,
-          () => undefined
-        )
-      )
-    }
     setComparison(null)
-    const pending = previous.current.get(session)!
-    const timer = setTimeout(() => {
-      const current = captureBaseline(root)
-      void pending.then(async (baseline) => {
-        if (!alive) return
-        setComparison(baseline ? compareBaselines(baseline, current) : null)
-        try {
-          await storage.setItem(key, JSON.stringify(current))
-        } catch {
-          // A missing fingerprint only disables the comparison next time.
-        }
+    if (!root || !sessionKey || scanning) return undefined
+    const session = sessions.current.get(
+      JSON.stringify([sessionKey, root.path])
+    )
+    if (!session) return undefined
+    const previous = session.previous
+    let alive = true
+    const captured = captures.current.get(root)
+    const compare = () => {
+      void previous.then((baseline) => {
+        if (!alive || !baseline) return
+        const current = captured ?? captureBaseline(root)
+        setComparison(compareBaselines(baseline, current))
       })
-    }, 250)
+    }
+    const timer = captured ? undefined : setTimeout(compare, 250)
+    if (captured) compare()
     return () => {
       alive = false
       clearTimeout(timer)
     }
   }, [storage, root, sessionKey, scanning])
 
-  return comparison
+  return { comparison, recordCompletedScan }
 }

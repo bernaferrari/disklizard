@@ -6,8 +6,11 @@ import { openFixtureScan } from "../disk-journey"
 test("collect completed production interaction measurements", async ({
   browser,
 }, info) => {
+  const runCount = 10
+  // Each sample runs a complete browser journey in a fresh context.
+  test.setTimeout(info.timeout * runCount)
   const runs = []
-  for (let run = 0; run < 10; run++) {
+  for (let run = 0; run < runCount; run++) {
     const reducedMotion = run < 5 ? "reduce" : "no-preference"
     const context = await browser.newContext({
       baseURL: "http://127.0.0.1:4187",

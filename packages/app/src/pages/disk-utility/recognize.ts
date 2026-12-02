@@ -843,6 +843,15 @@ function finalizeDeveloperRecognition(recognition: Recognition): Recognition {
   return { ...recognition, confidence, cleanup }
 }
 
+// Most inventory paths have no special path rule. Match their shared negative
+// case in one pass before resolving precedence among the individual rules.
+const inventoryPathHint = new RegExp(
+  [...PATH_HINTS, ...PROTECTED_DEVELOPER_INVENTORY_ANCESTRY]
+    .map(({ re }) => `(?:${re.source})`)
+    .join("|"),
+  "i"
+)
+
 /**
  * Apply path-level safety before trusting a scanner's local artifact verdict.
  * Protected hints win; precise known cache paths remain the deliberately
@@ -852,6 +861,7 @@ function developerInventoryPathRecognition(
   path: string
 ): Recognition | undefined {
   const normalizedPath = path.replaceAll("\\", "/")
+  if (!inventoryPathHint.test(normalizedPath)) return undefined
   const protectedHint = PATH_HINTS.find(
     ({ re, r }) => r.cleanup === "protected" && re.test(normalizedPath)
   )

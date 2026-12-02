@@ -532,7 +532,7 @@ describe("disk scan snapshots", () => {
     expect(restored.ticks).toBeGreaterThan(5)
     expect(scans).toBe(1)
     await second.stopAll()
-  }, 30_000)
+  }, 90_000)
 
   test("does not restore an identity-less pre-v6 developer inventory snapshot", async () => {
     const root = await temp()

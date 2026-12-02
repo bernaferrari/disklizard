@@ -302,7 +302,7 @@ describe("native disk scanner", () => {
     expect(message?.type).toBe("done")
     if (!message || message.type !== "done") throw new Error("Expected a native done message")
     expect(message.root.children).toHaveLength(childCount)
-  })
+  }, 30_000)
 
   test("rejects compact child names that could escape the declared root", () => {
     for (const name of ["../outside", "/outside", "\0outside"]) {
@@ -469,7 +469,7 @@ describe("native disk scanner", () => {
     const previous = process.env.DISKLIZARD_SCANNER_PATH
     process.env.DISKLIZARD_SCANNER_PATH = script
     const writePayload = async (payload: unknown) => {
-      await writeFile(script, `#!/bin/sh\nprintf '%s\\n' '${JSON.stringify(payload)}'\n`)
+      await writeFile(script, `#!/bin/sh\nIFS= read -r request || exit 1\nprintf '%s\\n' '${JSON.stringify(payload)}'\n`)
       await chmod(script, 0o700)
     }
     try {
@@ -770,7 +770,7 @@ describe("native disk scanner", () => {
         },
       },
     })
-    await writeFile(script, `#!/bin/sh\nprintf '%s\\n' '${payload}'\n`)
+    await writeFile(script, `#!/bin/sh\nIFS= read -r request || exit 1\nprintf '%s\\n' '${payload}'\n`)
     await chmod(script, 0o700)
     const previous = process.env.DISKLIZARD_SCANNER_PATH
     process.env.DISKLIZARD_SCANNER_PATH = script

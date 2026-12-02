@@ -51,6 +51,12 @@ function captureEntries(
 ) {
   const entries: Record<string, [number, 0 | 1]> = {}
   let count = 0
+  // The desktop store accepts one MiB per value. A path can occur in both
+  // entries and completeParents. Budget its escaped UTF-8 representation.
+  const encoder = new TextEncoder()
+  const pathBytes = (path: string) =>
+    encoder.encode(JSON.stringify(path)).length
+  let remainingBytes = MB - pathBytes(root.path) - 256
   // Breadth-first by size keeps the largest structure when the budget runs out.
   let level: DiskScanNode[] = [root]
   for (let depth = 0; depth <= options.maxDepth && level.length; depth++) {
@@ -59,6 +65,9 @@ function captureEntries(
       if (count >= options.maxEntries) return entries
       if (node.isHidden || node.size < options.minBytes) continue
       if (!node.isOther) {
+        const entryBytes = 2 * pathBytes(node.path) + 48
+        if (entryBytes > remainingBytes) return entries
+        remainingBytes -= entryBytes
         entries[node.path] = [node.size, node.isDir ? 1 : 0]
         count++
       }
@@ -114,6 +123,7 @@ export function captureBaseline(
 function parentPath(path: string) {
   const trimmed = path.replace(/[\\/]+$/, "")
   const index = Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\"))
+  if (index === 2 && /^[a-z]:/i.test(trimmed)) return trimmed.slice(0, 3)
   return index <= 0 ? (index === 0 ? "/" : "") : trimmed.slice(0, index)
 }
 
@@ -248,7 +258,10 @@ export function compareBaselines(
 }
 
 export function baselineStorageKey(rootPath: string) {
-  return `baseline:${rootPath.replaceAll("\\", "/").replace(/\/+$/, "") || "/"}`
+  const path = rootPath.startsWith("/")
+    ? rootPath
+    : rootPath.replaceAll("\\", "/")
+  return `baseline:${path.replace(/\/+$/, "") || "/"}`
 }
 
 export function decodeBaseline(value: string | null | undefined) {
