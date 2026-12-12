@@ -2358,6 +2358,14 @@ export function useDiskUtilityWorkspace() {
       cleanupLocks,
     },
     cleanup: {
+      folder:
+        viewNode &&
+        viewNode.isDir &&
+        !viewNode.isOther &&
+        !viewNode.isHidden &&
+        viewNode.path !== treeRoot?.path
+          ? viewNode
+          : undefined,
       platform,
       language,
       toggleProtectedTree,

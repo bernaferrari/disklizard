@@ -320,17 +320,17 @@ export function DetailBar(props: {
                   strokeWidth={2.5}
                   aria-hidden
                 />
-                {language.t("disk.ui.cleanup.selected")}
+                {language.t("disk.detail.selectedReview")}
               </span>
               <span className="invisible col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 group-hover/button:visible group-focus-visible/button:visible">
                 <Minus className="size-4" strokeWidth={2.5} aria-hidden />
-                {language.t("disk.ui.cleanup.remove")}
+                {language.t("disk.cleanup.removeReview")}
               </span>
             </span>
           ) : (
             <>
               <Plus className="size-4" strokeWidth={2.5} aria-hidden />
-              {language.t("disk.ui.cleanup.add")}
+              {language.t("disk.detail.selectReview")}
             </>
           )}
         </ShadcnButton>

@@ -59,7 +59,7 @@ export const DISK_UTILITY_STYLES = `
   --dl-scrim: rgb(0 0 0 / 0.58);
   --dl-hairline: 1px;
   --text-weak: color-mix(in oklch, var(--text-strong) 72%, var(--background-base));
-  --text-weaker: color-mix(in oklch, var(--text-strong) 58%, var(--background-base));
+  --text-weaker: color-mix(in oklch, var(--text-strong) 66%, var(--background-base));
   --color-text-weak: var(--text-weak);
   --color-text-weaker: var(--text-weaker);
 }
@@ -77,14 +77,13 @@ export const DISK_UTILITY_STYLES = `
   --border: var(--dl-separator);
   --destructive: var(--dl-danger);
 
-  --dl-tile-shell-mix: 20%;
-  --dl-tile-fill-mix: 34%;
+  --dl-tile-shell-mix: 16%;
+  --dl-tile-fill-mix: 40%;
   --dl-tile-summary-mix: 30%;
   --dl-tile-hover: oklch(1 0 0 / 0.04);
   --dl-aggregate-neutral: oklch(0.42 0.008 270);
   --dl-accent: oklch(0.64 0.17 256);
   --dl-danger: oklch(0.72 0.16 27);
-  --text-weaker: color-mix(in oklch, var(--text-strong) 62%, var(--background-base));
   --dl-raised: oklch(0.41 0.009 270);
   --dl-popover: oklch(0.3 0.009 270);
   --dl-separator: rgb(255 255 255 / 0.07);
@@ -119,7 +118,7 @@ export const DISK_UTILITY_STYLES = `
   --color-text-base: var(--text-base);
   --color-text-weak: var(--text-weak);
   --color-text-weaker: var(--text-weaker);
-  --text-weaker: color-mix(in oklch, var(--text-strong) 58%, var(--background-base));
+  --text-weaker: color-mix(in oklch, var(--text-strong) 66%, var(--background-base));
 }
 
 /* Native UI type on each platform: SF on macOS, Segoe UI Variable on Windows. */

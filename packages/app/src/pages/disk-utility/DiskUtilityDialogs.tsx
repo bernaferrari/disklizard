@@ -347,6 +347,11 @@ export function CollectionDialog(props: {
 
         <CleanupNotes
           notes={[
+            props.items.some(
+              (item) => props.accessFor?.(item)?.state === "not-checked"
+            )
+              ? language.t("disk.cleanup.uncheckedAccess")
+              : undefined,
             props.requiresDeepInventoryRefresh
               ? language.t("disk.dialog.collection.deepWarning", trash)
               : props.hasSharedPhysicalStorage
@@ -434,7 +439,8 @@ export function CollectionDialog(props: {
                       {locations.get(item.path) ??
                         abbreviateHomePath(item.path, props.homePath)}
                     </span>
-                    {restriction || access ? (
+                    {restriction ||
+                    (access && access.state !== "not-checked") ? (
                       <span className="block truncate text-[11px] text-text-weaker">
                         {restriction ?? language.t(ACCESS_LABEL[access!.state])}
                       </span>

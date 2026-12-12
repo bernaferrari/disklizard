@@ -63,7 +63,7 @@ export function LocationNavigation(props: {
         type="button"
         data-disk-navigation-home
         onClick={props.onHome}
-        className="ml-1 h-8 shrink-0 rounded-md px-2.5 text-xs text-text-weak transition-colors outline-none hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
+        className="ml-1 h-8 shrink-0 rounded-md px-2.5 text-[13px] text-text-weak transition-colors outline-none hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
       >
         {language.t("disk.common.volumes")}
       </button>
@@ -98,7 +98,7 @@ export function LocationNavigation(props: {
               aria-current={
                 index === props.locations.length - 1 ? "page" : undefined
               }
-              className="h-8 max-w-[160px] min-w-8 truncate rounded-md px-2.5 text-xs text-text-weak transition-colors outline-none hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] aria-[current=page]:font-medium aria-[current=page]:text-text-strong"
+              className="h-8 max-w-[160px] min-w-8 truncate rounded-md px-2.5 text-[13px] text-text-weak transition-colors outline-none hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] aria-[current=page]:font-medium aria-[current=page]:text-text-strong"
             >
               {location.name}
             </button>

@@ -29,7 +29,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
@@ -60,7 +60,7 @@ import {
 
 import { ACCESS_LABEL, type AccessAssessment } from "./access-assessments"
 import { formatLastChanged } from "./format"
-import { uniqueDeletionRoots } from "./storage"
+import { diskPathIsWithin, uniqueDeletionRoots } from "./storage"
 
 const PREVIEW_ROWS = 4
 
@@ -76,6 +76,7 @@ const CATEGORY_ICON: Partial<Record<DiskLanguageKey, LucideIcon>> = {
 }
 
 export function CleanupView(props: {
+  folder?: DiskScanNode
   summary: CleanupSummary
   homePath?: string
   onInspect?: (node: DiskScanNode) => void
@@ -118,15 +119,25 @@ export function CleanupView(props: {
   const [grouping, setGrouping] = useState<CleanupGrouping>("artifact")
   const [groupLimit, setGroupLimit] = useState(24)
   const [sort, setSort] = useState<CleanupSort>("largest")
+  const [scope, setScope] = useState<"scan" | "folder">("scan")
+  const folderPath = scope === "folder" ? props.folder?.path : undefined
   const { ready, review } = useMemo(
     () =>
-      organizeCleanupGroups(props.summary, { query: search, grouping, sort }),
-    [props.summary, search, grouping, sort]
+      organizeCleanupGroups(props.summary, {
+        query: search,
+        grouping,
+        sort,
+        folderPath,
+      }),
+    [props.summary, search, grouping, sort, folderPath]
   )
-  const locked = props.summary.locked.filter((item) =>
-    item.node.path
-      .toLocaleLowerCase()
-      .includes(search.trim().toLocaleLowerCase())
+  const locked = props.summary.locked.filter(
+    (item) =>
+      (!folderPath ||
+        diskPathIsWithin(item.node.path, folderPath, props.summary.os)) &&
+      item.node.path
+        .toLocaleLowerCase()
+        .includes(search.trim().toLocaleLowerCase())
   )
   const locations = useMemo(
     () =>
@@ -170,19 +181,20 @@ export function CleanupView(props: {
         props.isCollected(item.node.path) || !!props.coveredBy(item.node.path)
     )
   const matchedItems = groups.flatMap((group) => group.items)
-  const matchedBytes = uniqueDeletionRoots(
+  const roots = uniqueDeletionRoots(
     matchedItems.map((item) => item.node),
     props.summary.os
-  ).reduce((sum, node) => sum + node.size, 0)
+  )
+  const matchedBytes = roots.reduce((sum, node) => sum + node.size, 0)
+  const rootPaths = new Set(roots.map((node) => node.path))
   const readyBytes = uniqueDeletionRoots(
-    ready.flatMap((group) => group.items.map((item) => item.node)),
+    readyItems.map((item) => item.node),
     props.summary.os
   ).reduce((sum, node) => sum + node.size, 0)
   // Past the scanner's attribution bound every folder is flagged. Say so once
   // instead of repeating the same caveat on each item.
-  const allItems = groups.flatMap((group) => group.items)
   const blanketIncomplete =
-    allItems.length > 1 && allItems.every((item) => item.unobserved)
+    matchedItems.length > 1 && matchedItems.every((item) => item.unobserved)
   const filtered =
     props.agePreset !== "all" || props.ecosystem !== "all" || !!search.trim()
   const empty = groups.length === 0 && locked.length === 0
@@ -212,8 +224,8 @@ export function CleanupView(props: {
     listKeysId,
     onInspect: (item: CleanupItem) => setInspectedPath(item.node.path),
   }
-  const selectedElsewhere =
-    props.collectionCount >
+  const outsideCount =
+    props.collectionCount -
     groups.reduce(
       (sum, group) =>
         sum +
@@ -226,22 +238,57 @@ export function CleanupView(props: {
   return (
     <div className="flex min-h-0 w-full flex-1 max-[760px]:flex-col">
       <section className="@container relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="shrink-0 px-8 pt-7 pb-4 max-[760px]:px-4 max-[760px]:pt-4 @max-[680px]:px-4 @max-[680px]:pt-4">
-          <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.03em] text-text-strong">
-            {language.t("disk.ui.cleanup.title")}
-          </h1>
-          <div className="mt-0.5 flex items-center gap-0.5 text-[13px] text-text-weak tabular-nums">
-            {ready.length
-              ? language.t("disk.ui.cleanup.readySize", {
+        <header className="shrink-0 px-8 pt-5 pb-2 max-[760px]:px-4 max-[760px]:pt-4 @max-[680px]:px-4 @max-[680px]:pt-4">
+          <div className="flex items-center justify-between gap-4">
+            <h1 className="text-[23px] leading-9 font-semibold tracking-[-0.03em] text-text-strong">
+              {language.t("disk.ui.cleanup.title")}
+            </h1>
+            {props.folder ? (
+              <ToolbarSelect
+                label={language.t("disk.cleanup.scope")}
+                value={scope}
+                onValueChange={setScope}
+                options={[
+                  {
+                    value: "scan",
+                    label: language.t("disk.cleanup.wholeScan"),
+                  },
+                  {
+                    value: "folder",
+                    label: language.t("disk.cleanup.folderScope", {
+                      name: props.folder.name,
+                    }),
+                  },
+                ]}
+              />
+            ) : (
+              <span className="text-[13px] text-text-weak">
+                {language.t("disk.cleanup.wholeScan")}
+              </span>
+            )}
+          </div>
+          <div className="mt-1 flex items-center gap-2 text-[13px] text-text-weak tabular-nums">
+            <span className="font-medium text-text-strong">
+              {language.t("disk.cleanup.total", {
+                size: formatBytes(matchedBytes),
+              })}
+            </span>
+            {ready.length > 0 && (
+              <span>
+                ·{" "}
+                {language.t("disk.ui.cleanup.readySize", {
                   size: formatBytes(readyBytes),
-                })
-              : language.t("disk.ui.cleanup.summary", {
-                  size: formatBytes(matchedBytes),
-                  count: language.plural(
-                    "disk.count.item",
-                    matchedItems.length
-                  ),
                 })}
+              </span>
+            )}
+            {matchedBytes > readyBytes && (
+              <span>
+                ·{" "}
+                {language.t("disk.cleanup.summaryReview", {
+                  size: formatBytes(matchedBytes - readyBytes),
+                })}
+              </span>
+            )}
             <Popover>
               <PopoverTrigger
                 className="grid size-6 place-items-center rounded-md text-text-weaker outline-none hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] data-[popup-open]:bg-[var(--dl-well)]"
@@ -282,9 +329,85 @@ export function CleanupView(props: {
               </PopoverContent>
             </Popover>
           </div>
-          {!empty ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <label className="relative flex h-9 min-w-48 flex-1 items-center @max-[680px]:min-w-32">
+              <Search
+                className="pointer-events-none absolute left-3 size-3.5 text-text-weaker"
+                aria-hidden
+              />
+              <input
+                id="disklizard-cleanup-search"
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                aria-label={language.t("disk.ui.cleanup.search")}
+                placeholder={language.t("disk.ui.cleanup.search")}
+                className="h-full w-full rounded-lg border border-[var(--dl-separator)] bg-transparent pr-3 pl-8.5 text-[13px] text-text-strong transition-[border-color,box-shadow] outline-none placeholder:text-text-weaker hover:border-[var(--dl-well-strong)] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] pointer-coarse:text-base"
+              />
+            </label>
+            <DropdownMenu>
+              <DropdownMenuTrigger className={cleanupToolbarControl}>
+                {language.t("disk.cleanup.options")}
+                <ChevronDown className="size-3.5" aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>
+                  {language.t("disk.ui.cleanup.groupBy")}
+                </DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={grouping}
+                  onValueChange={(value) =>
+                    setGrouping(value === "project" ? "project" : "artifact")
+                  }
+                >
+                  <DropdownMenuRadioItem value="artifact">
+                    {language.t("disk.ui.cleanup.groupArtifact")}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="project">
+                    {language.t("disk.ui.cleanup.groupProject")}
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+                <DropdownMenuLabel>
+                  {language.t("disk.ui.cleanup.sortBy")}
+                </DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={sort}
+                  onValueChange={(value) =>
+                    setSort(value === "oldest" ? "oldest" : "largest")
+                  }
+                >
+                  <DropdownMenuRadioItem value="largest">
+                    {language.t("disk.ui.cleanup.sortLargest")}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="oldest">
+                    {language.t("disk.ui.cleanup.sortOldest")}
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <CleanupFilters
+              age={props.agePreset}
+              ecosystem={props.ecosystem}
+              ecosystems={props.ecosystems}
+              customDays={props.customAgeDays}
+              onCustomDays={props.onCustomAgeDays}
+              onAge={props.onAgePreset}
+              onEcosystem={props.onEcosystem}
+            />
+          </div>
+          {!empty && grouping === "artifact" ? (
             <CleanupOverview
-              groups={groups}
+              groups={groups.map((group) => {
+                // Assign each nested scope to its outermost candidate once.
+                const items = group.items.filter((item) =>
+                  rootPaths.has(item.node.path)
+                )
+                return {
+                  ...group,
+                  items,
+                  bytes: items.reduce((sum, item) => sum + item.bytes, 0),
+                }
+              })}
               onJump={(key) => {
                 const index = Math.max(
                   ready.findIndex((group) => group.key === key),
@@ -320,64 +443,6 @@ export function CleanupView(props: {
               {language.t("disk.ui.cleanup.partialScan")}
             </p>
           ) : null}
-          <div className="mt-5 flex flex-wrap items-center gap-2 @max-[680px]:mt-3">
-            <label className="relative flex h-9 min-w-48 flex-1 items-center @max-[680px]:min-w-32">
-              <Search
-                className="pointer-events-none absolute left-3 size-3.5 text-text-weaker"
-                aria-hidden
-              />
-              <input
-                id="disklizard-cleanup-search"
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                aria-label={language.t("disk.ui.cleanup.search")}
-                placeholder={language.t("disk.ui.cleanup.search")}
-                className="h-full w-full rounded-lg border border-[var(--dl-separator)] bg-transparent pr-3 pl-8.5 text-[13px] text-text-strong transition-[border-color,box-shadow] outline-none placeholder:text-text-weaker hover:border-[var(--dl-well-strong)] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] pointer-coarse:text-base"
-              />
-            </label>
-            <ToolbarSelect
-              label={language.t("disk.ui.cleanup.groupBy")}
-              value={grouping}
-              onValueChange={setGrouping}
-              options={[
-                {
-                  value: "artifact",
-                  label: language.t("disk.ui.cleanup.groupArtifact"),
-                },
-                {
-                  value: "project",
-                  label: language.t("disk.ui.cleanup.groupProject"),
-                },
-              ]}
-            />
-            <ToolbarSelect
-              label={language.t("disk.ui.cleanup.sortBy")}
-              value={sort}
-              onValueChange={setSort}
-              options={[
-                {
-                  value: "largest",
-                  label: language.t("disk.ui.cleanup.sortLargest"),
-                },
-                {
-                  value: "oldest",
-                  label: language.t("disk.ui.cleanup.sortOldest"),
-                },
-              ]}
-            />
-            {!empty || filtered ? (
-              <CleanupFilters
-                age={props.agePreset}
-                ecosystem={props.ecosystem}
-                ecosystems={props.ecosystems}
-                customDays={props.customAgeDays}
-                onCustomDays={props.onCustomAgeDays}
-                onAge={props.onAgePreset}
-                onEcosystem={props.onEcosystem}
-              />
-            ) : null}
-          </div>
         </header>
         <div
           data-cleanup-list
@@ -397,7 +462,9 @@ export function CleanupView(props: {
                 {language.t(
                   filtered
                     ? "disk.ui.cleanup.filteredTitle"
-                    : "disk.ui.cleanup.emptyTitle"
+                    : folderPath
+                      ? "disk.cleanup.folderEmpty"
+                      : "disk.ui.cleanup.emptyTitle"
                 )}
               </p>
               {filtered ? (
@@ -412,6 +479,15 @@ export function CleanupView(props: {
                   }}
                 >
                   {language.t("disk.cleanup.clearFilters")}
+                </Button>
+              ) : folderPath ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="mx-auto mt-4"
+                  onClick={() => setScope("scan")}
+                >
+                  {language.t("disk.cleanup.showWholeScan")}
                 </Button>
               ) : (
                 <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-5 text-text-weak">
@@ -481,12 +557,13 @@ export function CleanupView(props: {
         </div>
         {props.collectionCount > 0 ? (
           <div className="flex shrink-0 items-center border-t border-[var(--dl-separator)] px-4 py-2">
-            <div className="pointer-events-auto max-w-full min-w-0">
+            <div className="w-full min-w-0">
               <CollectionDropTarget
                 node={null}
                 active={false}
                 acceptsNode
                 count={props.collectionCount}
+                outsideCount={Math.max(0, outsideCount)}
                 bytes={props.collectionBytes}
                 hasSharedPhysicalStorage={false}
                 hasUnverifiedPhysicalStorage={false}
@@ -496,11 +573,6 @@ export function CleanupView(props: {
                 onClear={props.onClear}
               />
             </div>
-            {selectedElsewhere ? (
-              <p className="ml-3 truncate text-[12px] text-text-weak">
-                {language.t("disk.ui.cleanup.selectedElsewhere")}
-              </p>
-            ) : null}
           </div>
         ) : null}
       </section>
@@ -533,7 +605,11 @@ export function CleanupView(props: {
           onReveal={props.onReveal}
           onPreview={props.onPreview}
         />
-      ) : null}
+      ) : (
+        <div className="grid w-[clamp(300px,26vw,360px)] shrink-0 place-content-center border-l border-[var(--dl-separator)] bg-[var(--dl-sidebar)] px-8 text-center text-[13px] leading-5 text-text-weak max-[760px]:hidden">
+          {language.t("disk.cleanup.inspectPrompt")}
+        </div>
+      )}
       <span
         className="sr-only"
         role="status"
@@ -550,8 +626,6 @@ export function CleanupView(props: {
   )
 }
 
-/** A labeled toolbar choice. The label stays visible so "Artifact type" never
- * reads as a filter value when it is really how the list is grouped. */
 function ToolbarSelect<T extends string>(props: {
   label: string
   value: T
@@ -565,7 +639,12 @@ function ToolbarSelect<T extends string>(props: {
         <span className="text-text-weak @max-[680px]:sr-only">
           {props.label}
         </span>
-        <span className="font-medium text-text-strong">{current?.label}</span>
+        <span
+          className="max-w-52 truncate font-medium text-text-strong"
+          title={current?.label}
+        >
+          {current?.label}
+        </span>
         <ChevronDown className="size-3.5 text-text-weaker" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6} className="w-auto">
@@ -579,7 +658,12 @@ function ToolbarSelect<T extends string>(props: {
           }}
         >
           {props.options.map((option) => (
-            <DropdownMenuRadioItem key={option.value} value={option.value}>
+            <DropdownMenuRadioItem
+              closeOnClick
+              className="max-w-[50vw] [overflow-wrap:anywhere]"
+              key={option.value}
+              value={option.value}
+            >
               {option.label}
             </DropdownMenuRadioItem>
           ))}
@@ -645,11 +729,10 @@ function CleanupOverview(props: {
   }
   const groups = [...kinds.values()].toSorted((a, b) => b.bytes - a.bytes)
   if (!groups.length) return null
-  const legend = groups.slice(0, 6)
   return (
-    <div className="mt-5 max-w-[880px]">
+    <div className="mt-3 min-w-0">
       <div
-        className="flex h-3 w-full gap-[3px] @max-[680px]:hidden"
+        className="flex h-2 w-full gap-[3px] overflow-hidden @max-[680px]:hidden"
         aria-hidden
       >
         {groups.map((group) => {
@@ -658,7 +741,7 @@ function CleanupOverview(props: {
           return (
             <div
               key={group.key}
-              className="relative h-full min-w-[4px] overflow-hidden rounded-[3px]"
+              className="relative h-full min-w-0 overflow-hidden rounded-[3px]"
               style={{
                 flexGrow: group.bytes,
                 flexBasis: 0,
@@ -673,35 +756,16 @@ function CleanupOverview(props: {
           )
         })}
       </div>
-      <div className="hidden @max-[680px]:block">
-        <DropdownMenu>
-          <DropdownMenuTrigger className={cleanupToolbarControl}>
-            {language.t("disk.ui.cleanup.categories")}
-            <ChevronDown className="size-3.5" aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            {groups.map(({ key, group, bytes }) => (
-              <DropdownMenuItem key={key} onClick={() => props.onJump(key)}>
-                {group.label ?? language.t(group.labelKey)}
-                <span className="ml-auto pl-3 text-text-weak">
-                  {formatBytes(bytes)}
-                </span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      {/* Each kind is one pill — icon, name and size on its own tint — so a
-          size can never be read as belonging to its neighbour. */}
-      <ul className="mt-3 flex flex-wrap gap-1.5 @max-[680px]:hidden">
-        {legend.map((group) => {
+      <ul className="mt-2 flex flex-wrap gap-1.5">
+        {groups.map((group) => {
           const color = props.colorFor(group.key)
           const Icon = CATEGORY_ICON[group.group.labelKey] ?? Box
           return (
-            <li key={group.key}>
+            <li key={group.key} className="shrink-0">
               <button
                 type="button"
-                className="flex h-7 items-center gap-1.5 rounded-full pr-2.5 pl-2 text-[12.5px] transition-[filter] outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] dark:hover:brightness-125"
+                title={`${group.group.label ?? language.t(group.group.labelKey)} · ${formatBytes(group.bytes)}`}
+                className="flex h-8 max-w-56 items-center gap-1.5 rounded-full pr-2.5 pl-2 text-[12.5px] transition-[filter] outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] dark:hover:brightness-125"
                 style={{
                   background: `color-mix(in oklab, ${color} 16%, transparent)`,
                 }}
@@ -713,10 +777,10 @@ function CleanupOverview(props: {
                   strokeWidth={2}
                   aria-hidden
                 />
-                <span className="font-medium text-text-strong">
+                <span className="truncate font-medium text-text-strong">
                   {group.group.label ?? language.t(group.group.labelKey)}
                 </span>
-                <span className="text-text-weak tabular-nums">
+                <span className="shrink-0 text-text-weak tabular-nums @max-[860px]:sr-only">
                   {formatBytes(group.bytes)}
                 </span>
               </button>
@@ -742,7 +806,7 @@ function Section(props: {
             {props.title}
           </h2>
           {props.description ? (
-            <p className="mt-0.5 truncate text-[12px] text-text-weaker">
+            <p className="mt-0.5 text-[13px] text-text-weak">
               {props.description}
             </p>
           ) : null}
@@ -912,7 +976,7 @@ function GroupRow(props: RowProps & { group: CleanupGroup; bulk?: boolean }) {
             <span className="block truncate text-[14px] leading-5 font-medium text-text-strong">
               {label}
             </span>
-            <span className="block truncate text-[12px] leading-4 text-text-weak tabular-nums">
+            <span className="block truncate text-[12.5px] leading-4 text-text-weak tabular-nums">
               {selected
                 ? language.t("disk.ui.cleanup.groupCount", { count, selected })
                 : count}
@@ -1096,11 +1160,11 @@ function ItemRow(
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] leading-5 text-text-strong">
-            {identity.title}
+            {identity.reviewTitle}
           </span>
           <span
             id={id}
-            className="block truncate text-[12px] leading-4 text-text-weak"
+            className="block truncate text-[12.5px] leading-4 text-text-weak"
             title={item.node.path}
           >
             {included
@@ -1111,7 +1175,7 @@ function ItemRow(
             {/* Age reads as part of the item's description, not a column of
                 its own competing with the size. */}
             {!included && item.node.modifiedAt ? (
-              <span className="text-text-weaker">
+              <span className="text-text-weak">
                 {" · "}
                 {formatLastChanged(item.node.modifiedAt)}
               </span>

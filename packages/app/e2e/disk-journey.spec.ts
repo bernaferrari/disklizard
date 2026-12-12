@@ -7,19 +7,20 @@ test("review and confirmation precede exact-path Trash intent", async ({
   const errors: string[] = []
   page.on("pageerror", (error) => errors.push(error.message))
   await openFixtureScan(page)
+  await expect(page.getByText("44 items", { exact: true })).toBeVisible()
   const archive = page.getByRole("button", {
     name: "Select Archive.zip for review",
     exact: true,
   })
   await archive.click()
   await expect(
-    page.getByRole("button", { name: "Move to Trash…", exact: true })
+    page.getByRole("button", { name: "Review selected", exact: true })
   ).toBeEnabled()
   expect(await page.evaluate(() => window.diskLizardFixture.deleted)).toEqual(
     []
   )
   await page
-    .getByRole("button", { name: "Move to Trash…", exact: true })
+    .getByRole("button", { name: "Review selected", exact: true })
     .click()
   const review = page.getByRole("dialog", {
     name: "Move 1 item to Trash?",
@@ -36,7 +37,7 @@ test("review and confirmation precede exact-path Trash intent", async ({
     []
   )
   await page
-    .getByRole("button", { name: "Move to Trash…", exact: true })
+    .getByRole("button", { name: "Review selected", exact: true })
     .click()
   await review
     .getByRole("button", { name: "Move to Trash", exact: true })
@@ -145,4 +146,52 @@ test("clearing and dismissing scan search keep keyboard focus in context", async
   await search.press("Escape")
   await expect(search).toBeHidden()
   await expect(trigger).toBeFocused()
+})
+
+test("cleanup distinguishes folder scope, filtered results and the full review at minimum size", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 640 })
+  await page.goto("/?fixture=demo")
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true })
+  await button("Scan Macintosh HD, 1.08 TB left").click()
+  await button("System 50.5 GB").click()
+  await expect(
+    page.getByRole("heading", { name: "System", exact: true })
+  ).toBeVisible()
+  await button("Clean up").click()
+  const trail = page.getByRole("navigation", { name: "Current location" })
+  await expect(trail).toHaveText("Macintosh HD")
+  await button("Scope Entire scan").click()
+  await page.getByRole("menuitemradio", { name: "Folder · System" }).click()
+  await expect(page.getByText("No cleanup items in this folder")).toBeVisible()
+  await button("Show entire scan").click()
+  await button("Select all").click()
+  const search = page.getByRole("searchbox", { name: "Search cleanup items" })
+  const bounds = await search.boundingBox()
+  await search.fill("web")
+  await expect(
+    page.getByText("10 selected items outside these results")
+  ).toBeVisible()
+  await expect(page.getByText("55.2 GB selected · 12 items")).toBeVisible()
+  await search.fill("nothing-matches")
+  await expect(
+    page.getByText("12 selected items outside these results")
+  ).toBeVisible()
+  await expect.poll(() => search.boundingBox()).toEqual(bounds)
+  await button("Review selected").click()
+  const review = page.getByRole("dialog", { name: "Move 12 items to Trash?" })
+  await expect(review).toBeVisible()
+  await expect(
+    review.getByText("DiskLizard hasn’t checked access to some items yet.")
+  ).toHaveCount(1)
+  await review.getByRole("button", { name: "Cancel" }).click()
+  await button("Explore").click()
+  await expect(
+    page.getByRole("heading", { name: "System", exact: true })
+  ).toBeVisible()
+  expect(await page.evaluate(() => window.diskLizardFixture.deleted)).toEqual(
+    []
+  )
 })

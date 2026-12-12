@@ -140,7 +140,18 @@ export function useDiskInvestigation({
     [indexFilter, investigation]
   )
   const parentSize = viewNode?.size ?? 0
-  const parentCount = viewNode?.children?.length ?? 0
+  const parentCount = useMemo(
+    () =>
+      viewNode?.children.reduce(
+        (count, child) =>
+          count +
+          (child.isOther
+            ? Math.max(1, child.otherCount ?? child.children.length)
+            : 1),
+        0
+      ) ?? 0,
+    [viewNode]
+  )
   const recentChanges = useMemo(() => recentChangeNodes(treeRoot), [treeRoot])
   /**
    * The Recent lens is a page-level overlay on the "all" view: the typed

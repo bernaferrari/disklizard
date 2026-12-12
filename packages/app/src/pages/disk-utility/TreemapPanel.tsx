@@ -182,7 +182,7 @@ export function Treemap(props: {
             aria-label={language.t("disk.navigation.parent", {
               name: parentName,
             })}
-            className="flex h-9 max-w-[40%] min-w-0 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-[12px] font-medium text-text-weak transition-colors duration-150 outline-none hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
+            className="flex h-9 max-w-[40%] min-w-0 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-[13px] font-medium text-text-weak transition-colors duration-150 outline-none hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
           >
             <ArrowLeft aria-hidden className="size-3.5 shrink-0" />
             <span
@@ -190,12 +190,14 @@ export function Treemap(props: {
               style={{ backgroundColor: parentColor ?? "var(--dl-accent)" }}
               aria-hidden
             />
-            <span className="min-w-0 truncate">{parentName}</span>
+            <span className="min-w-0 truncate">
+              {language.t("disk.tiles.nearby", { name: parentName })}
+            </span>
           </button>
           {nearbySiblings.length > 1 ? (
             <div
               ref={siblingRailRef}
-              className="ml-auto flex min-w-0 [scrollbar-width:none] items-center gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
+              className="flex min-w-0 [scrollbar-width:none] items-center gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
             >
               {nearbySiblings.map((node) => {
                 const current = node.path === props.rootPath
@@ -216,7 +218,7 @@ export function Treemap(props: {
                     key={node.path}
                     data-disk-current-sibling
                     aria-current="location"
-                    className="flex h-7 max-w-28 shrink-0 items-center gap-1.5 rounded-md bg-[var(--dl-well)] px-2 text-[12px] font-medium text-text-strong"
+                    className="flex h-7 max-w-28 shrink-0 items-center gap-1.5 rounded-md bg-[var(--dl-well-strong)] px-2 text-[13px] font-medium text-text-strong"
                     title={`${label} · ${formatBytes(node.size)}`}
                   >
                     {content}
@@ -285,7 +287,11 @@ export function Treemap(props: {
             // Nested headers name their folder only; the tiles inside already
             // carry sizes, so repeating one per level is just more chrome.
             const sizeFits = r.expanded
-              ? r.depth === 0 && r.w >= 260
+              ? r.w >=
+                Math.max(
+                  170,
+                  Math.min(28, (r.displayName ?? r.node.name).length) * 7.5 + 96
+                )
               : r.h >= 64 &&
                 r.w >= sizeLabel.length * 7.5 + (r.w < 100 ? 12 : 20)
             // Label a tile only when a meaningful part of its name fits;
@@ -341,7 +347,7 @@ export function Treemap(props: {
               <span
                 className={
                   r.expanded
-                    ? "dl-treemap-text pointer-events-none absolute inset-x-0 top-0 z-[1] flex items-center justify-between gap-2 px-2.5"
+                    ? "dl-treemap-text pointer-events-none absolute inset-x-0 top-0 z-[1] flex items-center justify-between gap-2 border-b border-[var(--dl-separator)] px-2.5"
                     : `dl-treemap-text pointer-events-none relative z-[1] flex h-full flex-col justify-between gap-1 ${r.w < 100 ? "p-1.5" : "p-2.5"}`
                 }
                 style={
@@ -356,7 +362,7 @@ export function Treemap(props: {
                         : "block truncate text-[13px] leading-5 font-semibold tracking-[-0.01em]"
                     }
                   >
-                    {r.displayName ?? diskNodeDisplayName(r.node)}
+                    {tileName}
                   </span>
                   {repeatedNames.has(
                     diskNodeDisplayName(r.node).toLocaleLowerCase()

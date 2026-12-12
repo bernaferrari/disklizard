@@ -352,3 +352,30 @@ test("temp folders get their own Temporary files group, apart from caches", () =
     ["/home/dev/.cache/thumbnails"],
   ])
 })
+
+test("folder scope respects path boundaries for search and both cleanup sections", () => {
+  const summary = buildCleanupSummary({
+    ...options,
+    developerItems: [
+      item(node("/work/a/node_modules", 50)),
+      item(node("/work/a/.cache", 10)),
+      item(node("/work/abc/node_modules", 70)),
+    ],
+    suggestions: [],
+    isEligible: (candidate) => candidate.name === "node_modules",
+  })
+  const scope = {
+    folderPath: "/work/a",
+    grouping: "artifact",
+    sort: "largest",
+  } as const
+  const { ready, review } = organizeCleanupGroups(summary, {
+    ...scope,
+    query: "",
+  })
+  expect(ready.map((group) => group.bytes)).toEqual([50])
+  expect(review.map((group) => group.bytes)).toEqual([10])
+  expect(
+    organizeCleanupGroups(summary, { ...scope, query: "abc" }).ready
+  ).toEqual([])
+})

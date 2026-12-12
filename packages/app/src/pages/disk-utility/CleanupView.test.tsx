@@ -238,7 +238,7 @@ test("filtering replaces a vanished inspection without losing the global review 
     expect(host.querySelector("aside")).toBeNull()
     expect(
       [...host.querySelectorAll("button")].some(
-        (button) => button.textContent === "Move to Trash…"
+        (button) => button.textContent === "Review selected"
       )
     ).toBe(true)
   } finally {

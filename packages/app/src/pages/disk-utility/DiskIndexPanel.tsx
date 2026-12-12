@@ -194,6 +194,23 @@ export function DiskIndexPanel({
               </p>
             ) : null}
           </div>
+          {!!treeRoot?.scanIssues?.unreadableCount ||
+          physicalCloneAccountingWarning ? (
+            <div className="mt-2 rounded-lg bg-[var(--dl-well)]">
+              <ScanIssuesNotice
+                unreadableCount={treeRoot?.scanIssues?.unreadableCount}
+                samplePaths={treeRoot?.scanIssues?.samplePaths}
+                guidance={language.t(scanAccessGuidance(platform.os))}
+                accountingWarning={physicalCloneAccountingWarning}
+                onRescan={() => void rescanCurrent(true)}
+                onOpenPrivacy={
+                  storageDiagnostics?.access.status === "limited"
+                    ? () => void openDiskAccessSettings()
+                    : undefined
+                }
+              />
+            </div>
+          ) : null}
           <div className="mt-3">
             {searchVisible ? (
               <DiskUtilitySearchTools
@@ -335,25 +352,9 @@ export function DiskIndexPanel({
           </ScrollView>
         )}
 
-        {showVolumeCapacity ||
-        treeRoot?.scanIssues ||
-        physicalCloneAccountingWarning ? (
+        {showVolumeCapacity && scanDrive ? (
           <div className="shrink-0 border-t border-[var(--dl-separator)] px-2 py-2">
-            {showVolumeCapacity && scanDrive ? (
-              <FreeSpaceRow drive={scanDrive} />
-            ) : null}
-            <ScanIssuesNotice
-              unreadableCount={treeRoot?.scanIssues?.unreadableCount}
-              samplePaths={treeRoot?.scanIssues?.samplePaths}
-              guidance={language.t(scanAccessGuidance(platform.os))}
-              accountingWarning={physicalCloneAccountingWarning}
-              onRescan={() => void rescanCurrent(true)}
-              onOpenPrivacy={
-                storageDiagnostics?.access.status === "limited"
-                  ? () => void openDiskAccessSettings()
-                  : undefined
-              }
-            />
+            <FreeSpaceRow drive={scanDrive} />
           </div>
         ) : null}
       </div>

@@ -177,7 +177,7 @@ export function ScanIssuesNotice(props: {
   const samples = (props.samplePaths ?? []).slice(0, 6)
   return (
     <Popover>
-      <PopoverTrigger className="flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-[12px] text-text-weak transition-colors outline-none hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] data-[popup-open]:bg-[var(--dl-well)]">
+      <PopoverTrigger className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-[13px] text-text-strong transition-colors outline-none hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] data-[popup-open]:bg-[var(--dl-well)]">
         {unreadable ? (
           <TriangleAlert
             className="size-3.5 shrink-0 text-[var(--dl-warning)]"
@@ -196,9 +196,12 @@ export function ScanIssuesNotice(props: {
             ? language.plural("disk.ui.unreadable", unreadable)
             : language.t("disk.ui.accountingTitle")}
         </span>
+        <span className="ml-auto text-base text-text-weak" aria-hidden>
+          ›
+        </span>
       </PopoverTrigger>
       <PopoverContent
-        side="top"
+        side="bottom"
         align="start"
         sideOffset={6}
         className={popoverSurface}

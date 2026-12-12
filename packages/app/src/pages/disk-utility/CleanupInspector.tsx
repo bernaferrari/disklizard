@@ -99,7 +99,9 @@ export function CleanupInspector(props: {
           size="lg"
           aria-pressed={props.collected}
           aria-label={language.t(
-            props.collected ? "disk.ui.cleanup.remove" : "disk.ui.cleanup.add"
+            props.collected
+              ? "disk.cleanup.removeReview"
+              : "disk.detail.selectReview"
           )}
           className={cn(
             "group/toggle mt-4 w-full",
@@ -114,17 +116,17 @@ export function CleanupInspector(props: {
                   strokeWidth={2.5}
                   aria-hidden
                 />
-                {language.t("disk.ui.cleanup.selected")}
+                {language.t("disk.detail.selectedReview")}
               </span>
               <span className="invisible col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 group-hover/toggle:visible group-focus-visible/toggle:visible">
                 <Minus className="size-3.5" strokeWidth={2.5} aria-hidden />
-                {language.t("disk.ui.cleanup.remove")}
+                {language.t("disk.cleanup.removeReview")}
               </span>
             </span>
           ) : (
             <span className="inline-flex items-center justify-center gap-1.5">
               <Plus className="size-3.5" strokeWidth={2.5} aria-hidden />
-              {language.t("disk.ui.cleanup.add")}
+              {language.t("disk.detail.selectReview")}
             </span>
           )}
         </Button>

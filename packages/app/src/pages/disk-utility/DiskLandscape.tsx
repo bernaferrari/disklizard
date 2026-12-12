@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { cleanupLockForPath, isPathCleanupLocked } from "./cleanup-lock"
@@ -163,6 +164,24 @@ export function DiskLandscape({
   selectedAccess,
   requestDelete,
 }: DiskLandscapeProps) {
+  const hintKey = "disklizard-map-navigated"
+  const [showHint, setShowHint] = useState(() => {
+    try {
+      return !localStorage.getItem(hintKey)
+    } catch {
+      return true
+    }
+  })
+  useEffect(() => {
+    if (!showHint || !parentView || scanMode !== "map") return
+    setShowHint(false)
+    try {
+      localStorage.setItem(hintKey, "1")
+    } catch {
+      // Keep the dismissal in memory if persistent preferences are unavailable.
+    }
+  }, [showHint, parentView, scanMode])
+
   return (
     <section
       ref={(el: HTMLElement | null) => {
@@ -173,7 +192,7 @@ export function DiskLandscape({
         "[container-type:size] relative min-h-0 min-w-0 flex-1 overflow-hidden [--dl-footer-height:72px] [view-transition-name:disk-landscape]",
         selectedNode &&
           (effectiveCollection.length > 0 || collectionDragNode) &&
-          "max-[1100px]:[--dl-footer-height:116px]"
+          "max-[1320px]:[--dl-footer-height:116px]"
       )}
     >
       {scanning && focusedScan ? (
@@ -304,16 +323,17 @@ export function DiskLandscape({
           "absolute inset-x-0 bottom-0 z-20 flex h-[var(--dl-footer-height)] items-center gap-3 px-4 max-[760px]:px-2.5",
           selectedNode &&
             (effectiveCollection.length > 0 || collectionDragNode) &&
-            "max-[1100px]:flex-col max-[1100px]:items-stretch max-[1100px]:justify-center max-[1100px]:gap-1"
+            "max-[1320px]:flex-col max-[1320px]:items-stretch max-[1320px]:justify-center max-[1320px]:gap-1"
         )}
       >
         <div
           className={cn(
-            "min-w-0 shrink",
+            "min-w-0 shrink-0",
+            !selectedNode && "flex-1",
             selectedNode &&
               effectiveCollection.length === 0 &&
               !collectionDragNode &&
-              "max-[1100px]:hidden"
+              "max-[1320px]:hidden"
           )}
         >
           <CollectionDropTarget
@@ -346,7 +366,23 @@ export function DiskLandscape({
             onClear={clearCollection}
           />
         </div>
-        <div className="flex min-w-0 flex-1 items-center justify-end max-[1100px]:w-full">
+        <div
+          className={cn(
+            "flex min-w-0 items-center justify-end",
+            selectedNode && "flex-1 max-[1320px]:w-full"
+          )}
+        >
+          {showHint &&
+            !parentView &&
+            !scanning &&
+            !selectedNode &&
+            !collectionDragNode &&
+            !effectiveCollection.length &&
+            scanMode === "map" && (
+              <p className="max-w-[48cqw] text-right text-[13px] leading-5 text-balance text-text-weak">
+                {language.t("disk.map.navigationHint")}
+              </p>
+            )}
           <AnimatePresence mode="popLayout" initial={false}>
             {selectedNode ? (
               <motion.div

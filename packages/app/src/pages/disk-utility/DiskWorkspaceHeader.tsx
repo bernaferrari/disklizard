@@ -121,10 +121,12 @@ export function DiskWorkspaceHeader({
 
       {view === "scan" && crumbs.length > 0 && (
         <LocationNavigation
-          locations={crumbs.map((crumb, index) => ({
-            name: crumb.name,
-            key: crumb.node?.path ?? String(index),
-          }))}
+          locations={(cleanupWorkspace ? crumbs.slice(0, 1) : crumbs).map(
+            (crumb, index) => ({
+              name: crumb.name,
+              key: crumb.node?.path ?? String(index),
+            })
+          )}
           canBack={browseHistory.canMove("back")}
           canForward={browseHistory.canMove("forward")}
           onBack={() => browseHistory.move("back")}

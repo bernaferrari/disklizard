@@ -33,6 +33,7 @@ export type DiskCleanupWorkspaceProps = {
   effectiveCollection: DiskScanNode[]
   collectionSize: number
   developerEcosystems: ArtifactEcosystem[]
+  folder?: DiskScanNode
   treeRoot: DiskScanNode | null
   chooseDeveloperCleanupAge: (age: DeveloperCleanupAgePreset) => void
   chooseDeveloperEcosystem: (ecosystem: ArtifactEcosystemFilter) => void
@@ -65,6 +66,7 @@ export function DiskCleanupWorkspace({
   collectionSize,
   developerEcosystems,
   treeRoot,
+  folder,
   chooseDeveloperCleanupAge,
   chooseDeveloperEcosystem,
   toggleCollect,
@@ -78,6 +80,7 @@ export function DiskCleanupWorkspace({
   return (
     <CleanupView
       summary={cleanupSummary}
+      folder={folder}
       homePath={homePath}
       onInspect={cleanupPolicy.request}
       onObserve={cleanupPolicy.request}

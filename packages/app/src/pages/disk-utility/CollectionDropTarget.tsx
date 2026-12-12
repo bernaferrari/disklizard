@@ -1,4 +1,4 @@
-import { Import, Layers, Trash2, X } from "lucide-react"
+import { ArrowRight, Layers, X } from "lucide-react"
 import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import type { DiskScanNode } from "./types"
@@ -24,6 +24,7 @@ export function CollectionDropTarget(props: {
   /** Idle and sharing the footer with a selection card: keep only the drop
    * well so the card has room for the item's name. */
   compact?: boolean
+  outsideCount?: number
   setElement?: (element: HTMLElement | null) => void
   onReview: () => void
   onClear?: () => void
@@ -67,12 +68,10 @@ export function CollectionDropTarget(props: {
         props.setElement?.(element)
       }}
       className={cn(
-        "flex h-11 max-w-full min-w-0 items-center gap-2 rounded-xl p-1.5 transition-[background-color,box-shadow] duration-200",
+        "flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-xl p-1.5 transition-[background-color,box-shadow] duration-200",
         // Idle, it is a drop well with a hint, not a button.
         !dragging && !hasItems && !compact && "pr-3.5",
-        !dragging &&
-          !hasItems &&
-          "outline-1 -outline-offset-1 outline-[var(--dl-well-strong)] outline-dashed",
+        !dragging && !hasItems && "bg-[var(--dl-well)]",
         (dragging || hasItems) &&
           "bg-[var(--dl-popover)] shadow-[0_0_0_0.5px_rgb(255_255_255/0.06),0_8px_28px_rgb(0_0_0/0.28)]",
         props.active &&
@@ -85,15 +84,11 @@ export function CollectionDropTarget(props: {
         className="grid size-8 shrink-0 place-items-center text-text-weaker"
         aria-hidden
       >
-        {hasItems ? (
-          <Layers className="size-4" />
-        ) : (
-          <Import className="size-4" />
-        )}
+        <Layers className="size-4" />
       </span>
       <span
         className={cn(
-          "min-w-0 flex-1 truncate text-[13px] tabular-nums",
+          "min-w-0 flex-1 text-[13px] tabular-nums",
           compact && "sr-only"
         )}
       >
@@ -104,6 +99,14 @@ export function CollectionDropTarget(props: {
         >
           {title}
         </span>
+        {!!props.outsideCount && (
+          <span
+            className="block text-[13px] font-medium text-[color-mix(in_oklab,var(--dl-warning)_72%,var(--text-strong))]"
+            role="status"
+          >
+            {language.plural("disk.review.outside", props.outsideCount)}
+          </span>
+        )}
       </span>
       {hasItems && !dragging ? (
         <span className="flex shrink-0 items-center gap-1">
@@ -123,10 +126,8 @@ export function CollectionDropTarget(props: {
             className={cn(primaryButton, "h-8 gap-1.5 rounded-lg px-3")}
             onClick={props.onReview}
           >
-            <Trash2 className="size-3.5" aria-hidden />
-            {language.t("disk.ui.moveToTrashEllipsis", {
-              trash: props.trashName,
-            })}
+            {language.t("disk.collection.reviewSelected")}
+            <ArrowRight className="size-3.5" aria-hidden />
           </button>
         </span>
       ) : null}

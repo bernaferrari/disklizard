@@ -161,7 +161,7 @@ test(
       expect(page.host.querySelector("aside")?.textContent).toContain(
         "Access denied by the filesystem"
       )
-      await act(async () => page.button("Move to Trash…").click())
+      await act(async () => page.button("Review selected").click())
       const dialog = document.querySelector('[role="dialog"]')!
       expect(dialog.textContent).toContain("Access denied by the filesystem")
       const confirm = [
@@ -262,7 +262,7 @@ test("assembled cleanup shows full operation scope in rows, inspector, review an
     )
     expect(page.host.textContent).toContain("10.0 GB selected")
     expect(page.host.textContent).not.toContain("18.0 GB selected")
-    await act(async () => page.button("Move to Trash…").click())
+    await act(async () => page.button("Review selected").click())
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
       "10.0 GB"
     )

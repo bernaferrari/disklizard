@@ -8,6 +8,7 @@ import type {
 } from "./recognize"
 import {
   createDiskPathCoverage,
+  diskPathIsWithin,
   normalizedDiskPath,
   uniqueDeletionRoots,
 } from "./storage"
@@ -251,6 +252,7 @@ export type CleanupSort = "largest" | "oldest"
 export function organizeCleanupGroups(
   summary: CleanupSummary,
   options: {
+    folderPath?: string
     query: string
     grouping: CleanupGrouping
     sort: CleanupSort
@@ -269,8 +271,10 @@ export function organizeCleanupGroups(
     for (const source of sources) {
       const matches = source.items.filter(
         (item) =>
-          item.node.path.toLocaleLowerCase().includes(query) ||
-          item.node.name.toLocaleLowerCase().includes(query)
+          (!options.folderPath ||
+            diskPathIsWithin(item.node.path, options.folderPath, summary.os)) &&
+          (item.node.path.toLocaleLowerCase().includes(query) ||
+            item.node.name.toLocaleLowerCase().includes(query))
       )
       if (options.grouping === "artifact") {
         if (matches.length)

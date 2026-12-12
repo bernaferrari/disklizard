@@ -807,7 +807,21 @@ export const DISK_LANGUAGE_TEXT = {
   "disk.ui.issuesTotals": "Totals may be a little low.",
   "disk.ui.issuesMore": "And {count} more",
   "disk.ui.accountingTitle": "Shared storage not verified",
-  "disk.ui.collectorEmpty": "Drop items here to review",
+  "disk.ui.collectorEmpty": "Drag items here for review",
+  "disk.cleanup.scope": "Scope",
+  "disk.cleanup.wholeScan": "Entire scan",
+  "disk.cleanup.folderScope": "Folder · {name}",
+  "disk.cleanup.total": "{size} found",
+  "disk.cleanup.summaryReview": "{size} to check",
+  "disk.cleanup.uncheckedAccess":
+    "DiskLizard hasn’t checked access to some items yet.",
+  "disk.cleanup.removeReview": "Remove from review",
+  "disk.cleanup.inspectPrompt":
+    "Select an item to see its location and how to restore it.",
+  "disk.cleanup.options": "View options",
+  "disk.tiles.nearby": "In {name}",
+  "disk.cleanup.folderEmpty": "No cleanup items in this folder",
+  "disk.cleanup.showWholeScan": "Show entire scan",
   "disk.ui.collectorDrop": "Drop to select",
   "disk.ui.collectorClear": "Clear",
   "disk.ui.selectionHint":
@@ -963,6 +977,10 @@ export const DISK_LANGUAGE_PLURALS = {
   "disk.node.other": { one: "1 smaller item", other: "{count} smaller items" },
   "disk.count.itemNoun": { one: "item", other: "items" },
   "disk.drive.itemCount": { one: "1 item", other: "{formattedCount} items" },
+  "disk.review.outside": {
+    one: "{count} selected item outside these results",
+    other: "{count} selected items outside these results",
+  },
   "disk.count.itemSelected": {
     one: "{count} item selected for review",
     other: "{count} items selected for review",

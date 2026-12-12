@@ -81,7 +81,7 @@ test("Clear in Cleanup empties the review basket even when none of its items are
       )
     )
     expect(host.querySelector("[data-count]")?.textContent).toBe("1")
-    expect(host.textContent).toContain("Includes items outside this list")
+    expect(host.textContent).toContain("1 selected item outside these results")
     const clear = [...host.querySelectorAll("button")].find(
       (button) => button.getAttribute("aria-label") === "Clear review"
     )
