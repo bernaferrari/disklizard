@@ -15,8 +15,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
-      position="bottom-center"
-      offset={84}
+      position="top-right"
+      offset={{ top: 64, right: 16 }}
       gap={8}
       icons={{
         success: (
@@ -40,12 +40,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            "cn-toast !gap-3 !px-4 !py-3 !text-[13px] !shadow-[0_0_0_0.5px_rgb(255_255_255/0.1),0_0_0_1px_rgb(0_0_0/0.2),0_16px_44px_rgb(0_0_0/0.35)] !font-[inherit]",
+            "cn-toast !gap-2 !px-3.5 !py-2.5 !text-[13px] !shadow-[var(--dl-floating-shadow)] !font-[inherit]",
           title: "!font-semibold",
           description:
             "!text-[12.5px] !leading-relaxed !text-[var(--text-weak)]",
           actionButton:
-            "!h-7 !rounded-md !bg-[var(--dl-accent)] !px-3 !text-[12px] !font-semibold !text-white",
+            "!h-7 !rounded-md !bg-[var(--dl-action)] !px-3 !text-[12px] !font-semibold !text-white",
           cancelButton:
             "!h-7 !rounded-md !bg-[var(--dl-well-strong)] !px-3 !text-[12px] !text-[var(--text-strong)]",
         },

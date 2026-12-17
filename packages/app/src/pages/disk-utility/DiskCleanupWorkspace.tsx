@@ -130,6 +130,16 @@ export function DiskCleanupWorkspace({
         }
       }}
       changeFor={(path) => sinceLastChanges.get(path)}
+      onRunCommand={
+        platform.diskUtility.runMaintenanceCommand
+          ? async (request) => {
+              const result =
+                await platform.diskUtility.runMaintenanceCommand!(request)
+              if (result.ok) void rescanCurrent(true)
+              return result
+            }
+          : undefined
+      }
     />
   )
 }

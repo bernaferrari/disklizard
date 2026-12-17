@@ -371,3 +371,112 @@ test("a scan that cannot attribute unreadable folders explains it once, not per 
     host.remove()
   }
 })
+
+test("renders superseded versions, SQLite databases, and two-step runnable tool commands", async () => {
+  const executed: Array<{ id: string; target?: string }> = []
+  const oldCli: DiskScanNode = {
+    name: "1.0.117",
+    path: "/Users/dev/.t3/tools/github-copilot-cli/1.0.117",
+    size: 400_000_000,
+    isDir: true,
+    children: [],
+    ext: "",
+  }
+  const sqliteDb: DiskScanNode = {
+    name: "statev2.sqlite",
+    path: "/Users/dev/.t3/userdata/statev2.sqlite",
+    size: 5_000_000_000,
+    isDir: false,
+    children: [],
+    ext: ".sqlite",
+  }
+  const summary = buildCleanupSummary({
+    developerItems: [],
+    suggestions: [],
+    insights: [
+      {
+        kind: "superseded-version",
+        node: oldCli,
+        bytes: oldCli.size,
+        cleanup: "eligible",
+        family: "github-copilot-cli",
+        supersededBy: "1.0.127",
+        evidence: ["version-siblings"],
+      },
+      {
+        kind: "sqlite-database",
+        node: sqliteDb,
+        bytes: sqliteDb.size,
+        cleanup: "review",
+        family: "sqlite",
+        evidence: ["sqlite-file"],
+      },
+    ],
+    commands: [
+      {
+        key: "pnpm-store-prune",
+        id: "pnpm-store-prune",
+        commandLine: "pnpm store prune",
+        sourcePath: "/Users/dev/Library/pnpm/store",
+        bytes: 6_000_000_000,
+        tool: "pnpm",
+        impact: "prune-cache",
+      },
+    ],
+    canModify: () => true,
+    isEligible: () => true,
+  })
+  const host = document.createElement("div")
+  document.body.append(host)
+  const root = createRoot(host)
+  try {
+    await act(async () =>
+      root.render(
+        <DiskLizardRuntime platform={platform}>
+          <CleanupView
+            {...defaults}
+            summary={summary}
+            onRunCommand={async (request) => {
+              executed.push(request)
+              return {
+                ok: true,
+                id: request.id,
+                commandLine: "pnpm store prune",
+                exitCode: 0,
+                stdout: "Removed 393 packages",
+                stderr: "",
+                durationMs: 120,
+              }
+            }}
+          />
+        </DiskLizardRuntime>
+      )
+    )
+    expect(host.textContent).toContain("Old & duplicate versions")
+    expect(host.textContent).toContain("SQLite databases")
+    expect(host.textContent).toContain("Suggested tool commands")
+    expect(host.textContent).toContain("pnpm store prune")
+    expect(host.querySelector("aside")?.textContent).toContain(
+      "Newer version present: 1.0.127"
+    )
+    // First click opens inline confirmation; nothing executes yet
+    const runBtn = [...host.querySelectorAll("button")].find(
+      (btn) => btn.textContent?.trim() === "Run"
+    )
+    expect(runBtn).toBeDefined()
+    await act(async () => runBtn!.click())
+    expect(executed).toEqual([])
+    const confirmBtn = [...host.querySelectorAll("button")].find(
+      (btn) => btn.textContent?.trim() === "Confirm run"
+    )
+    expect(confirmBtn).toBeDefined()
+    await act(async () => confirmBtn!.click())
+    expect(executed).toEqual([{ id: "pnpm-store-prune", target: undefined }])
+    expect(host.textContent).toContain(
+      "Completed (120ms) · Removed 393 packages"
+    )
+  } finally {
+    await act(async () => root.unmount())
+    host.remove()
+  }
+})

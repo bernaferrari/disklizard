@@ -149,6 +149,7 @@ export const DISK_LANGUAGE_TEXT = {
   "disk.top.backToVolumes": "Back to volumes",
   "disk.top.previousLocation": "Previous location",
   "disk.top.nextLocation": "Next location",
+  "disk.top.parentFolders": "Parent folders",
   "disk.top.currentLocation": "Current location",
   "disk.top.save": "Save this scan location",
   "disk.top.unsave": "Remove this saved location",
@@ -655,6 +656,9 @@ export const DISK_LANGUAGE_TEXT = {
     "Let one finish or cancel it before starting another.",
   "disk.toast.driveReady": "{name} is ready",
   "disk.toast.driveReadyBody": "Open its storage map when you’re ready.",
+  "disk.toast.reviewBusy":
+    "Finish the current scan or review before opening another.",
+  "disk.toast.reviewEmpty": "No requested items are eligible after rescanning.",
   "disk.toast.scanFailed": "Scan failed",
   "disk.toast.openFailed": "Could not open {name}",
   "disk.toast.savedFull": "Saved locations are full",
@@ -836,6 +840,8 @@ export const DISK_LANGUAGE_TEXT = {
   "disk.ui.cleanup.selectedElsewhere": "Includes items outside this list",
   "disk.ui.cleanup.moreItems": "Show {count} more",
   "disk.ui.cleanup.category.caches": "Caches",
+  "disk.ui.cleanup.category.superseded": "Old & duplicate versions",
+  "disk.ui.cleanup.category.sqlite": "SQLite databases",
   "disk.ui.cleanup.category.logs": "Logs",
   "disk.ui.cleanup.category.temporary": "Temporary files",
   "disk.ui.cleanup.category.tools": "Tool data",
@@ -902,8 +908,35 @@ export const DISK_LANGUAGE_TEXT = {
     "Confirm these are generated files that your project can rebuild, rather than source files or releases you want to keep.",
   "disk.ui.cleanup.reason.logs":
     "Logs may help diagnose problems. Keep any you still need for troubleshooting.",
+  "disk.ui.cleanup.reason.temporary":
+    "An app may still be using these temporary files. Close the app and check the folder for work you want to keep.",
   "disk.ui.cleanup.reason.cache":
     "Apps may still use these files. Inspect the folder and close the related app before removing caches.",
+  "disk.ui.cleanup.reason.superseded":
+    "A newer version or companion copy already exists in the same folder.",
+  "disk.ui.cleanup.reason.sqlite":
+    "Stores app history, transcripts, or state. Compact with sqlite3 VACUUM to shrink in place, or move to Trash if you no longer need it.",
+  "disk.ui.cleanup.supersededBy": "Newer version present: {name}",
+  "disk.ui.cleanup.commands.title": "Suggested tool commands",
+  "disk.ui.cleanup.commands.subtitle":
+    "Safe native cleanup commands detected from caches, old toolchains, and databases in this scan.",
+  "disk.ui.cleanup.commands.run": "Run",
+  "disk.ui.cleanup.commands.running": "Running…",
+  "disk.ui.cleanup.commands.copy": "Copy",
+  "disk.ui.cleanup.commands.copied": "Copied",
+  "disk.ui.cleanup.commands.done": "Completed",
+  "disk.ui.cleanup.commands.failed": "Command failed",
+  "disk.ui.cleanup.commands.confirm": "Confirm run",
+  "disk.ui.cleanup.commands.cancel": "Cancel",
+  "disk.ui.cleanup.commands.inspectorTitle": "Recommended command",
+  "disk.ui.cleanup.commands.unavailable":
+    "Run in the desktop app or copy to your terminal.",
+  "disk.ui.cleanup.commands.impact.prune-cache":
+    "Prunes unreferenced cache entries",
+  "disk.ui.cleanup.commands.impact.uninstall-version":
+    "Uninstalls superseded toolchain",
+  "disk.ui.cleanup.commands.impact.compact-database":
+    "Compacts database in place (VACUUM)",
   "disk.ui.cleanup.reason.other":
     "Inspect these files and decide whether you still need them.",
   "disk.ui.collectorSelected": "{size} selected · {count}",
@@ -937,6 +970,7 @@ export const DISK_LANGUAGE_TEXT = {
   "disk.ui.home.disks": "Disks",
   "disk.ui.home.folder": "Scan a folder…",
   "disk.ui.home.dropHint": "or drop a folder anywhere in this window",
+  "disk.ui.home.usedSpace": "{used} used",
   "disk.ui.home.used": "{used} of {total} used",
   "disk.ui.home.free": "{free} free",
   "disk.ui.home.open": "Open",

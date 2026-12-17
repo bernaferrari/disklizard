@@ -6,12 +6,14 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Database,
   DatabaseZap,
   FileClock,
   Hourglass,
   Folder,
   Hammer,
   Info,
+  Layers,
   Lock,
   Minus,
   Package,
@@ -20,7 +22,12 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react"
+import { maintenanceCommandForPath } from "@disklizard/core/browser"
 import { cn } from "@/lib/utils"
+import {
+  CleanupCommandsPanel,
+  type RunMaintenanceCommand,
+} from "./CleanupCommandsPanel"
 import {
   Popover,
   PopoverContent,
@@ -50,6 +57,7 @@ import {
 import type { DeveloperCleanupAgePreset } from "./developer-cleanup"
 import type { BaselineChange } from "./scan-baseline"
 import {
+  cleanupCategoryKey,
   organizeCleanupGroups,
   type CleanupGrouping,
   type CleanupSort,
@@ -66,9 +74,11 @@ const PREVIEW_ROWS = 4
 
 /** Categories read as kinds of files, not as folders on disk. */
 const CATEGORY_ICON: Partial<Record<DiskLanguageKey, LucideIcon>> = {
+  "disk.ui.cleanup.category.superseded": Layers,
   "disk.ui.cleanup.dependencies": Package,
   "disk.ui.cleanup.buildOutput": Hammer,
   "disk.ui.cleanup.category.caches": DatabaseZap,
+  "disk.ui.cleanup.category.sqlite": Database,
   "disk.ui.cleanup.category.logs": FileClock,
   "disk.ui.cleanup.category.temporary": Hourglass,
   "disk.ui.cleanup.category.tools": Wrench,
@@ -111,6 +121,8 @@ export function CleanupView(props: {
   onPreview?: (node: DiskScanNode) => void
   /** Growth since the previous scan of this root, keyed by path. */
   changeFor?: (path: string) => BaselineChange | undefined
+  /** Optional native executor for allowlisted maintenance commands. */
+  onRunCommand?: RunMaintenanceCommand
 }) {
   const language = useLanguage()
   const inspectorId = useId()
@@ -121,23 +133,28 @@ export function CleanupView(props: {
   const [sort, setSort] = useState<CleanupSort>("largest")
   const [scope, setScope] = useState<"scan" | "folder">("scan")
   const folderPath = scope === "folder" ? props.folder?.path : undefined
-  const { ready, review } = useMemo(
+  const visibleCommands = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase()
+    return props.summary.commands.filter(
+      (cmd) =>
+        (!folderPath ||
+          diskPathIsWithin(cmd.sourcePath, folderPath, props.summary.os)) &&
+        (!query ||
+          cmd.commandLine.toLocaleLowerCase().includes(query) ||
+          cmd.sourcePath.toLocaleLowerCase().includes(query) ||
+          cmd.tool.toLocaleLowerCase().includes(query))
+    )
+  }, [props.summary.commands, props.summary.os, folderPath, search])
+  const { ready, review, locked } = useMemo(
     () =>
       organizeCleanupGroups(props.summary, {
         query: search,
+        categoryLabel: (item) => language.t(cleanupCategoryKey(item)),
         grouping,
         sort,
         folderPath,
       }),
-    [props.summary, search, grouping, sort, folderPath]
-  )
-  const locked = props.summary.locked.filter(
-    (item) =>
-      (!folderPath ||
-        diskPathIsWithin(item.node.path, folderPath, props.summary.os)) &&
-      item.node.path
-        .toLocaleLowerCase()
-        .includes(search.trim().toLocaleLowerCase())
+    [props.summary, search, grouping, sort, folderPath, language]
   )
   const locations = useMemo(
     () =>
@@ -203,7 +220,8 @@ export function CleanupView(props: {
   )
   const maxItemBytes = Math.max(
     1,
-    ...groups.flatMap((group) => group.items.map((item) => item.bytes))
+    ...groups.flatMap((group) => group.items.map((item) => item.bytes)),
+    ...locked.map((item) => item.bytes)
   )
   const rows = {
     colorFor: (key: string) => groupColors.get(key) ?? "var(--text-weaker)",
@@ -267,13 +285,17 @@ export function CleanupView(props: {
               </span>
             )}
           </div>
-          <div className="mt-1 flex items-center gap-2 text-[13px] text-text-weak tabular-nums">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-text-weak tabular-nums">
             <span className="font-medium text-text-strong">
-              {language.t("disk.cleanup.total", {
-                size: formatBytes(matchedBytes),
-              })}
+              {!groups.length && locked.length
+                ? language.plural("disk.ui.cleanup.locked", locked.length, {
+                    trash: props.trashName,
+                  })
+                : language.t("disk.cleanup.total", {
+                    size: formatBytes(matchedBytes),
+                  })}
             </span>
-            {ready.length > 0 && (
+            {ready.length > 0 && review.length > 0 && (
               <span>
                 ·{" "}
                 {language.t("disk.ui.cleanup.readySize", {
@@ -281,7 +303,7 @@ export function CleanupView(props: {
                 })}
               </span>
             )}
-            {matchedBytes > readyBytes && (
+            {ready.length > 0 && matchedBytes > readyBytes && (
               <span>
                 ·{" "}
                 {language.t("disk.cleanup.summaryReview", {
@@ -342,7 +364,7 @@ export function CleanupView(props: {
                 onChange={(event) => setSearch(event.target.value)}
                 aria-label={language.t("disk.ui.cleanup.search")}
                 placeholder={language.t("disk.ui.cleanup.search")}
-                className="h-full w-full rounded-lg border border-[var(--dl-separator)] bg-transparent pr-3 pl-8.5 text-[13px] text-text-strong transition-[border-color,box-shadow] outline-none placeholder:text-text-weaker hover:border-[var(--dl-well-strong)] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] pointer-coarse:text-base"
+                className="h-full w-full rounded-lg border border-[var(--dl-separator)] bg-[var(--dl-panel)] pr-3 pl-8.5 text-[13px] text-text-strong transition-[border-color,box-shadow] outline-none placeholder:text-text-weaker hover:border-[var(--dl-well-strong)] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] pointer-coarse:text-base"
               />
             </label>
             <DropdownMenu>
@@ -415,9 +437,19 @@ export function CleanupView(props: {
                 )
                 if (index >= groupLimit)
                   flushSync(() => setGroupLimit(index + 1))
-                document
-                  .getElementById(cleanupGroupAnchor(key))
-                  ?.scrollIntoView({ block: "start" })
+                const anchor = document.getElementById(cleanupGroupAnchor(key))
+                const toggle = anchor?.querySelector<HTMLButtonElement>(
+                  "[data-cleanup-group-toggle]"
+                )
+                if (toggle?.getAttribute("aria-expanded") === "false")
+                  flushSync(() => toggle.click())
+                const first = anchor?.querySelector<HTMLButtonElement>(
+                  "[data-cleanup-item]"
+                )
+                const item = groups.find((group) => group.key === key)?.items[0]
+                if (item) setInspectedPath(item.node.path)
+                first?.focus({ preventScroll: true })
+                anchor?.scrollIntoView({ block: "start" })
               }}
               colorFor={rows.colorFor}
               selectedBytes={(group) =>
@@ -448,11 +480,17 @@ export function CleanupView(props: {
           data-cleanup-list
           role="region"
           aria-label={language.t("disk.ui.cleanup.list")}
-          className="min-h-0 min-w-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-5 pt-1 pb-3 max-[760px]:px-2"
+          className="min-h-0 min-w-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-5 pt-1 pb-3 @max-[680px]:px-1"
         >
           <p id={listKeysId} className="sr-only">
             {language.t("disk.ui.cleanup.listKeys")}
           </p>
+          {visibleCommands.length > 0 ? (
+            <CleanupCommandsPanel
+              commands={visibleCommands}
+              onRun={props.onRunCommand}
+            />
+          ) : null}
           {empty ? (
             <div className="grid min-h-[300px] place-content-center px-4 text-center">
               <span className="mx-auto grid size-11 place-items-center rounded-full bg-[var(--dl-well)] text-text-weak">
@@ -580,12 +618,20 @@ export function CleanupView(props: {
         <CleanupInspector
           id={inspectorId}
           item={active}
+          icon={
+            CATEGORY_ICON[
+              activeGroup?.labelKey ?? cleanupCategoryKey(active)
+            ] ?? Box
+          }
+          color={
+            activeGroup
+              ? rows.colorFor(activeGroup.key)
+              : cleanupGroupColor({ labelKey: cleanupCategoryKey(active) }, 0)
+          }
           category={
             activeGroup?.label
               ? abbreviateHomePath(activeGroup.label, props.homePath)
-              : language.t(
-                  activeGroup?.labelKey ?? "disk.ui.cleanup.unavailable"
-                )
+              : language.t(activeGroup?.labelKey ?? cleanupCategoryKey(active))
           }
           collected={props.isCollected(active.node.path)}
           coveredBy={props.coveredBy(active.node.path)}
@@ -604,6 +650,11 @@ export function CleanupView(props: {
           onToggle={props.onToggle}
           onReveal={props.onReveal}
           onPreview={props.onPreview}
+          recommendedCommand={maintenanceCommandForPath(
+            props.summary.commands,
+            active.node.path
+          )}
+          onRunCommand={props.onRunCommand}
         />
       ) : (
         <div className="grid w-[clamp(300px,26vw,360px)] shrink-0 place-content-center border-l border-[var(--dl-separator)] bg-[var(--dl-sidebar)] px-8 text-center text-[13px] leading-5 text-text-weak max-[760px]:hidden">
@@ -682,14 +733,14 @@ function GroupBadge(props: { icon: LucideIcon; color: string }) {
   const Icon = props.icon
   return (
     <span
-      className="grid size-7 shrink-0 place-items-center rounded-lg"
+      className="grid size-8 shrink-0 place-items-center rounded-[10px]"
       style={{
         background: `color-mix(in oklab, ${props.color} 18%, transparent)`,
         color: props.color,
       }}
       aria-hidden
     >
-      <Icon className="size-3.5" strokeWidth={2} />
+      <Icon className="size-4" strokeWidth={2} />
     </span>
   )
 }
@@ -728,9 +779,9 @@ function CleanupOverview(props: {
       })
   }
   const groups = [...kinds.values()].toSorted((a, b) => b.bytes - a.bytes)
-  if (!groups.length) return null
+  if (groups.length < 2) return null
   return (
-    <div className="mt-3 min-w-0">
+    <div className="mt-4 min-w-0">
       <div
         className="flex h-2 w-full gap-[3px] overflow-hidden @max-[680px]:hidden"
         aria-hidden
@@ -749,38 +800,38 @@ function CleanupOverview(props: {
               }}
             >
               <div
-                className="h-full transition-transform duration-300 ease-out"
-                style={{ width: `${selected * 100}%`, background: color }}
+                className="h-full origin-left transition-transform duration-200 ease-out"
+                style={{ transform: `scaleX(${selected})`, background: color }}
               />
             </div>
           )
         })}
       </div>
-      <ul className="mt-2 flex flex-wrap gap-1.5">
+      <ul className="-mx-1.5 mt-1.5 flex flex-wrap gap-x-1">
         {groups.map((group) => {
           const color = props.colorFor(group.key)
-          const Icon = CATEGORY_ICON[group.group.labelKey] ?? Box
           return (
             <li key={group.key} className="shrink-0">
               <button
                 type="button"
                 title={`${group.group.label ?? language.t(group.group.labelKey)} · ${formatBytes(group.bytes)}`}
-                className="flex h-8 max-w-56 items-center gap-1.5 rounded-full pr-2.5 pl-2 text-[12.5px] transition-[filter] outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] dark:hover:brightness-125"
-                style={{
-                  background: `color-mix(in oklab, ${color} 16%, transparent)`,
-                }}
+                className="flex h-8 max-w-56 items-center gap-1.5 rounded-lg px-1.5 text-[13px] transition-colors outline-none hover:bg-[var(--dl-well)] focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
                 onClick={() => props.onJump(group.key)}
               >
-                <Icon
-                  className="size-3.5 shrink-0"
-                  style={{ color }}
-                  strokeWidth={2}
+                <span
+                  className="size-2 shrink-0 rounded-sm"
+                  style={{ backgroundColor: color }}
                   aria-hidden
                 />
                 <span className="truncate font-medium text-text-strong">
                   {group.group.label ?? language.t(group.group.labelKey)}
                 </span>
-                <span className="shrink-0 text-text-weak tabular-nums @max-[860px]:sr-only">
+                <span
+                  className={cn(
+                    "shrink-0 text-text-weak tabular-nums @max-[860px]:sr-only",
+                    groups.length > 5 && "@max-[1020px]:sr-only"
+                  )}
+                >
                   {formatBytes(group.bytes)}
                 </span>
               </button>
@@ -799,10 +850,10 @@ function Section(props: {
   children: React.ReactNode
 }) {
   return (
-    <section aria-label={props.title} className="mt-2 mb-4">
-      <div className="flex min-h-9 items-center gap-3 px-3 pt-1 pb-1.5">
+    <section aria-label={props.title} className="mt-1 mb-5 px-3">
+      <div className="flex min-h-9 items-center gap-3 pb-2">
         <div className="min-w-0 flex-1">
-          <h2 className="flex items-baseline gap-2 text-[13px] font-semibold text-text-strong">
+          <h2 className="flex items-baseline gap-2 text-[15px] font-semibold tracking-[-0.01em] text-text-strong">
             {props.title}
           </h2>
           {props.description ? (
@@ -813,7 +864,9 @@ function Section(props: {
         </div>
         {props.action}
       </div>
-      {props.children}
+      <div className="divide-y divide-[var(--dl-separator)] rounded-2xl border border-[var(--dl-separator)] bg-[var(--dl-panel)] px-1.5 py-1 shadow-[0_2px_6px_rgb(0_0_0/0.035)]">
+        {props.children}
+      </div>
     </section>
   )
 }
@@ -921,7 +974,7 @@ function GroupRow(props: RowProps & { group: CleanupGroup; bulk?: boolean }) {
     <div data-cleanup-group id={cleanupGroupAnchor(group.key)}>
       <div
         className={cn(
-          "flex h-12 items-center gap-3 rounded-lg pl-3",
+          "flex h-14 items-center gap-3 rounded-xl pl-3",
           !open && containsInspection
             ? "bg-[var(--dl-well-strong)]"
             : "hover:bg-[var(--dl-row-hover)]"
@@ -997,12 +1050,11 @@ function GroupRow(props: RowProps & { group: CleanupGroup; bulk?: boolean }) {
       <div id={id} hidden={!open}>
         {open ? (
           <>
-            <ul className="ml-6">
+            <ul className="mb-1 ml-7 border-l border-[var(--dl-separator)] pl-2">
               {group.items.slice(0, limit).map((item) => (
                 <ItemRow
                   key={item.node.path}
                   item={item}
-                  nested
                   color={color}
                   {...props}
                 />
@@ -1010,7 +1062,7 @@ function GroupRow(props: RowProps & { group: CleanupGroup; bulk?: boolean }) {
             </ul>
             {group.items.length > limit ||
             Math.min(limit, group.items.length) > PREVIEW_ROWS ? (
-              <div className="mt-0.5 mb-1 ml-[30px] flex items-center gap-1">
+              <div className="mt-0.5 mb-1 ml-[44px] flex items-center gap-1">
                 {group.items.length > limit ? (
                   <Button
                     type="button"
@@ -1083,7 +1135,6 @@ function ItemRow(
     item: CleanupItem
     /** Lone items sit at category level, so they name their category. */
     category?: string
-    nested?: boolean
     color?: string
     /** A lone item standing in for its group shows the group's badge. */
     badge?: LucideIcon
@@ -1109,12 +1160,12 @@ function ItemRow(
   return (
     <li
       className={cn(
-        "flex min-h-[52px] items-center gap-3 rounded-lg py-1",
-        props.nested ? "pl-4" : "pl-3",
+        "flex min-h-14 items-center gap-3 rounded-xl py-1.5 pl-3",
         collected || included
           ? "bg-[var(--dl-well)]"
           : "hover:bg-[var(--dl-row-hover)]",
-        active && "shadow-[inset_2px_0_var(--dl-focus)]"
+        active &&
+          "bg-[color-mix(in_oklab,var(--dl-accent)_10%,transparent)] ring-1 ring-[color-mix(in_oklab,var(--dl-accent)_28%,transparent)] ring-inset"
       )}
     >
       <CheckBox
@@ -1184,7 +1235,7 @@ function ItemRow(
           {/* Only problems earn a line; "not checked yet" on every row is
               noise. The inspector still shows the full access state. */}
           {restriction || accessProblem ? (
-            <span className="block truncate text-[11px] leading-4 text-[var(--dl-warning)]">
+            <span className="block truncate text-[12px] leading-4 text-[var(--dl-warning)]">
               {restriction ?? language.t(ACCESS_LABEL[access!.state])}
             </span>
           ) : null}
@@ -1198,7 +1249,7 @@ function ItemRow(
           </span>
         ) : null}
         {/* Size reads as a length first and a number second. */}
-        <span className="flex w-24 shrink-0 flex-col items-end gap-1.5">
+        <span className="flex w-24 shrink-0 flex-col items-end gap-1.5 @max-[580px]:w-16">
           <span className="text-[13px] leading-4 text-text-strong tabular-nums">
             {formatBytes(item.bytes)}
           </span>
@@ -1209,13 +1260,13 @@ function ItemRow(
             <span
               className="block h-full rounded-full"
               style={{
-                width: `${Math.max(2, (item.bytes / props.maxItemBytes) * 100)}%`,
+                width: `${Math.min(100, Math.max(2, (item.bytes / props.maxItemBytes) * 100))}%`,
                 background: props.color ?? "var(--text-weaker)",
               }}
             />
           </span>
         </span>
-        <span className="w-3.5 shrink-0" aria-hidden />
+        <span className="w-3.5 shrink-0 @max-[580px]:hidden" aria-hidden />
       </button>
     </li>
   )
@@ -1233,11 +1284,11 @@ function ProtectedItems(props: RowProps & { items: CleanupItem[] }) {
   }, [containsInspection])
   return (
     <details
-      className="group mt-2 border-t border-[var(--dl-separator)] pt-2"
+      className="group mx-3 mt-1"
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="flex h-10 cursor-pointer list-none items-center gap-3 rounded-lg px-3 text-[13px] text-text-weak outline-none hover:bg-[var(--dl-row-hover)] focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] [&::-webkit-details-marker]:hidden">
+      <summary className="mb-1 flex h-10 cursor-pointer list-none items-center gap-3 rounded-lg px-2 text-[13px] text-text-weak outline-none hover:bg-[var(--dl-row-hover)] focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] [&::-webkit-details-marker]:hidden">
         <Lock
           className="size-4 text-text-weaker"
           strokeWidth={1.75}
@@ -1254,12 +1305,22 @@ function ProtectedItems(props: RowProps & { items: CleanupItem[] }) {
           aria-hidden
         />
       </summary>
-      <ul className="ml-5 pl-2">
+      <ul className="rounded-2xl border border-[var(--dl-separator)] bg-[var(--dl-panel)] p-1.5 empty:hidden">
         {open
           ? props.items
               .slice(0, limit)
               .map((item) => (
-                <ItemRow key={item.node.path} {...props} item={item} />
+                <ItemRow
+                  key={item.node.path}
+                  {...props}
+                  item={item}
+                  badge={CATEGORY_ICON[cleanupCategoryKey(item)] ?? Box}
+                  color={cleanupGroupColor(
+                    { labelKey: cleanupCategoryKey(item) },
+                    0
+                  )}
+                  category={language.t(cleanupCategoryKey(item))}
+                />
               ))
           : null}
       </ul>

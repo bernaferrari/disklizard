@@ -27,6 +27,9 @@ test("review and confirmation precede exact-path Trash intent", async ({
     exact: true,
   })
   await expect(review).toBeVisible()
+  await expect(
+    review.getByRole("button", { name: "Cancel", exact: true })
+  ).toBeFocused()
   await expect(review.getByText("Archive.zip", { exact: true })).toBeVisible()
   expect(
     await page.evaluate(() => window.diskLizardFixture.authorizationRequests)
@@ -138,6 +141,27 @@ test("clearing and dismissing scan search keep keyboard focus in context", async
   })
   await expect(search).toBeFocused()
   await search.fill("Archive.zip")
+  const actions = page.getByRole("button", {
+    name: "More actions for Archive.zip",
+  })
+  await page
+    .locator("[data-disk-index]")
+    .filter({ hasText: "Archive.zip" })
+    .first()
+    .click()
+  await expect(actions).toBeVisible()
+  await search.fill("nowhere-in-this-scan")
+  await expect(actions).toBeHidden()
+  await expect(
+    page.getByRole("heading", { name: /No results for/ })
+  ).toBeVisible()
+  await page
+    .getByRole("button", { name: "Clear search", exact: true })
+    .last()
+    .click()
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue("")
+  await search.fill("Archive.zip")
   await page
     .getByRole("button", { name: "Clear search", exact: true })
     .press("Enter")
@@ -194,4 +218,56 @@ test("cleanup distinguishes folder scope, filtered results and the full review a
   expect(await page.evaluate(() => window.diskLizardFixture.deleted)).toEqual(
     []
   )
+})
+
+test("results distinguish same-named folders after a partial cleanup", async ({
+  page,
+}) => {
+  await page.goto("/?fixture=cleanup&theme=light")
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true })
+  await button("Scan Test volume, 738 MB left").click()
+  await button("Clean up").click()
+  await button("Select all").click()
+  await button("Review selected").click()
+  await page
+    .getByRole("dialog", { name: "Move 3 items to Trash?" })
+    .getByRole("button", { name: "Move to Trash", exact: true })
+    .click()
+  const results = page.getByRole("dialog", { name: "Cleanup results" })
+  await expect(
+    results.getByRole("button", {
+      name: "…/Projects/web/node_modules Moved to Trash",
+    })
+  ).toBeVisible()
+  await expect(
+    results.getByRole("button", {
+      name: "…/Archive/web/node_modules Access denied. Review this location’s permissions.",
+    })
+  ).toBeVisible()
+})
+
+test("narrow trails keep the current folder visible and earlier folders keyboard accessible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 600 })
+  await page.goto("/?fixture=demo&theme=light")
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true })
+  await button("Scan Macintosh HD, 1.08 TB left").click()
+  await button("Search this scan").click()
+  await page.getByRole("searchbox").fill("xcode")
+  await button("Xcode ~/Library/Developer 73.2 GB").click()
+  const trail = page.getByRole("navigation", { name: "Current location" })
+  await expect(trail.getByRole("button", { name: "Xcode" })).toBeVisible()
+  await button("Parent folders").press("Enter")
+  await page
+    .getByRole("menuitem", { name: "Library", exact: true })
+    .press("Enter")
+  await expect(trail.locator('[aria-current="page"]')).toHaveText("Library")
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(button("Parent folders")).toBeHidden()
+  await expect(
+    trail.getByRole("button", { name: "Macintosh HD" })
+  ).toBeVisible()
 })

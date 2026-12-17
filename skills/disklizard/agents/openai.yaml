@@ -1,0 +1,4 @@
+interface:
+  display_name: "DiskLizard"
+  short_description: "Inspect disk usage and plan a reviewed cleanup"
+  default_prompt: "Use $disklizard to explain disk usage in this project and list verified cleanup candidates."

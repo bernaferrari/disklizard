@@ -11,7 +11,7 @@ export function PinnedLocationCard(props: {
 }) {
   const language = useLanguage()
   return (
-    <div className="group flex min-w-0 items-center rounded-lg bg-surface-raised-base shadow-[inset_0_0_0_1px_rgb(127_127_127/0.1)] transition-colors duration-150 hover:bg-[color-mix(in_oklch,var(--surface-raised-base)_35%,transparent)]">
+    <div className="group flex min-w-0 items-center rounded-xl border border-[var(--dl-separator)] bg-[var(--dl-panel)] transition-colors duration-150 hover:bg-[var(--dl-well)]">
       <button
         type="button"
         className="flex min-h-11 min-w-11 flex-1 items-center gap-3 rounded-lg py-2.5 pr-2 pl-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-text-weak focus-visible:ring-inset active:bg-[color-mix(in_oklch,var(--background-base)_60%,var(--dl-popover))]"
@@ -22,11 +22,11 @@ export function PinnedLocationCard(props: {
             : undefined
         }
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-md text-text-weak">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--dl-well)] text-text-weak">
           <Icon name="folder" className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="text-13-medium block truncate text-text-strong">
+          <span className="block truncate text-[14px] font-medium text-text-strong">
             {props.location.label}
           </span>
           <span
@@ -45,7 +45,7 @@ export function PinnedLocationCard(props: {
       </button>
       <button
         type="button"
-        className="mr-2 grid size-10 min-h-11 min-w-11 shrink-0 place-items-center rounded-md text-text-weaker opacity-55 transition-[color,opacity,background-color] duration-150 outline-none hover:bg-[color-mix(in_oklch,var(--background-base)_70%,transparent)] hover:text-text-strong hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-text-weak active:bg-background-base"
+        className="mr-2 grid size-10 min-h-11 min-w-11 shrink-0 place-items-center rounded-md text-text-weak transition-[color,opacity,background-color] duration-150 outline-none hover:bg-[color-mix(in_oklch,var(--background-base)_70%,transparent)] hover:text-text-strong hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-text-weak active:bg-background-base"
         onClick={props.onRemove}
         aria-label={
           props.removeLabel ??

@@ -49,6 +49,15 @@ jobs:
         run: bun run test:disklizard
       - name: Type-check the storage interface
         run: bun run --cwd packages/app typecheck
+      - run: bun run schemas && git diff --exit-code -- schemas
+      - run: bun run build:cli
+      - run: ./dist/disklizard overview docs --limit 2
+      - run: bun run benchmark:agents
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: disklizard-cli-${{ matrix.os }}
+          path: dist/disklizard*
+          if-no-files-found: error
       - name: Upload canonical test summary
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -89,20 +89,12 @@ export function ChangesPanel(props: {
       <div className="px-4 pt-3.5 pb-3">
         {/* Inside a popover the choice needs a visible track, like a native
             segmented control, or the three labels read as loose text. */}
-        <div
-          className={cn(
-            segmentedTrack,
-            "flex h-8 w-full rounded-lg bg-[var(--dl-well)] p-0.5"
-          )}
-        >
+        <div className={cn(segmentedTrack, "flex w-full")}>
           {tabs.map(([value, label]) => (
             <button
               key={value}
               type="button"
-              className={cn(
-                segmentedItem,
-                "h-7 flex-1 px-2 text-[12px] aria-pressed:bg-[var(--dl-raised)] aria-pressed:shadow-[0_0_0_0.5px_var(--dl-separator),0_1px_2px_rgb(0_0_0/0.12)]"
-              )}
+              className={cn(segmentedItem, "flex-1 px-1.5 text-[12.5px]")}
               aria-pressed={tab === value}
               onClick={() => setTab(value)}
             >
@@ -122,7 +114,7 @@ export function ChangesPanel(props: {
                 className={cn(
                   "text-[20px] leading-none font-semibold tracking-[-0.02em] tabular-nums",
                   props.sinceLast.netBytes > 0
-                    ? "text-[var(--dl-warning)]"
+                    ? "text-[color-mix(in_oklab,var(--dl-warning)_70%,var(--text-strong))]"
                     : "text-[var(--dl-positive)]"
                 )}
               >
@@ -177,7 +169,7 @@ export function ChangesPanel(props: {
                     <button
                       type="button"
                       disabled={row.kind === "removed" || row.aggregate}
-                      className="flex h-11 w-full items-center gap-3 rounded-lg px-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] enabled:hover:bg-[var(--dl-row-hover)]"
+                      className="flex h-[50px] w-full items-center gap-3 rounded-lg px-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] enabled:hover:bg-[var(--dl-row-hover)]"
                       title={row.path}
                       onClick={() => props.onReveal(row.path)}
                     >
@@ -192,7 +184,7 @@ export function ChangesPanel(props: {
                             ? language.t("disk.history.volume")
                             : row.name}
                         </span>
-                        <span className="block truncate text-[11.5px] text-text-weak">
+                        <span className="mt-0.5 block truncate text-[12px] text-text-weak">
                           {language.t(`disk.history.kind.${row.kind}`)} ·{" "}
                           {new Date(row.recordedAt).toLocaleTimeString([], {
                             hour: "numeric",
@@ -215,7 +207,7 @@ export function ChangesPanel(props: {
               <li key={node.path}>
                 <button
                   type="button"
-                  className="flex h-11 w-full items-center gap-3 rounded-lg px-2.5 text-left outline-none hover:bg-[var(--dl-row-hover)] focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
+                  className="flex h-[50px] w-full items-center gap-3 rounded-lg px-2.5 text-left outline-none hover:bg-[var(--dl-row-hover)] focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
                   title={node.path}
                   onClick={() => props.onShow(node.path)}
                 >
@@ -236,7 +228,7 @@ export function ChangesPanel(props: {
                     <span className="block truncate text-[13px] text-text-strong">
                       {diskNodeDisplayName(node)}
                     </span>
-                    <span className="block truncate text-[11.5px] text-text-weak">
+                    <span className="mt-0.5 block truncate text-[12px] text-text-weak">
                       {prettyParent(node.path, props.homePath)}
                     </span>
                   </span>
@@ -280,15 +272,15 @@ function SinceRow(props: {
       <button
         type="button"
         disabled={change.kind === "removed"}
-        className="group flex h-12 w-full items-center gap-3 rounded-lg px-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] enabled:hover:bg-[var(--dl-row-hover)]"
+        className="group flex h-[54px] w-full items-center gap-3 rounded-lg px-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] enabled:hover:bg-[var(--dl-row-hover)]"
         title={change.path}
         onClick={props.onShow}
       >
         <span
           className={cn(
-            "grid size-7 shrink-0 place-items-center rounded-lg",
+            "grid size-8 shrink-0 place-items-center rounded-[10px]",
             growing
-              ? "bg-[color-mix(in_oklch,var(--dl-warning)_14%,transparent)] text-[var(--dl-warning)]"
+              ? "bg-[color-mix(in_oklch,var(--dl-warning)_14%,transparent)] text-[color-mix(in_oklab,var(--dl-warning)_70%,var(--text-strong))]"
               : "bg-[var(--dl-positive-soft)] text-[var(--dl-positive)]"
           )}
         >
@@ -296,14 +288,14 @@ function SinceRow(props: {
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-[13px] font-medium text-text-strong">
+            <span className="truncate text-[13.5px] font-medium text-text-strong">
               {change.name}
             </span>
-            <span className="shrink-0 text-[11px] text-text-weaker">
+            <span className="shrink-0 text-[12px] text-text-weak">
               {language.t(`disk.ui.kind.${change.kind}`)}
             </span>
           </span>
-          <span className="block truncate text-[11.5px] text-text-weak">
+          <span className="mt-0.5 block truncate text-[12px] text-text-weak">
             {prettyParent(change.path, props.homePath)}
             {change.kind === "grew" || change.kind === "shrank"
               ? ` · ${language.t("disk.ui.fromTo", {
@@ -323,9 +315,9 @@ function Delta(props: { bytes: number }) {
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center gap-0.5 text-[12.5px] font-semibold tabular-nums",
+        "flex shrink-0 items-center gap-0.5 text-[13px] font-semibold tabular-nums",
         props.bytes > 0
-          ? "text-[var(--dl-warning)]"
+          ? "text-[color-mix(in_oklab,var(--dl-warning)_70%,var(--text-strong))]"
           : props.bytes < 0
             ? "text-[var(--dl-positive)]"
             : "text-text-weak"

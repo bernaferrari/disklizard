@@ -52,8 +52,6 @@ export function nativeScannerPath() {
     // shared main code inside out/main/chunks. The app changes cwd to the home
     // directory, so dev sidecar lookup must be bundle-relative.
     path.join(fileURLToPath(new URL("../../native/", bundleEntryDirectory(import.meta.url))), binary),
-    path.resolve(process.cwd(), "native", binary),
-    path.resolve(process.cwd(), "packages/desktop/native", binary),
     path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../native-scanner/target/release", binary),
     path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../desktop/native", binary),
   ]

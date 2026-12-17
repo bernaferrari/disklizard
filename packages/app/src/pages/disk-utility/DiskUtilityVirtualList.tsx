@@ -129,7 +129,7 @@ export function VirtualIndex(props: {
     >
       <ul
         id="disklizard-storage-list"
-        className="relative mx-2 my-2"
+        className="relative mx-2 mb-2"
         style={{ height: `${virtualizer.getTotalSize()}px` }}
         aria-label={language.t("disk.virtual.entries")}
       >

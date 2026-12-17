@@ -53,6 +53,22 @@ const IMPORTANT_PRESERVE_NAMES = [
   ".cursor",
   ".continue",
   ".aider",
+  ".t3",
+  ".hermes",
+  ".superconductor",
+  ".omp",
+  ".openclaw",
+  ".grok",
+  ".omo",
+  ".konan",
+  ".pub-cache",
+  "jdks",
+  "ms-playwright",
+  "puppeteer",
+  "ndk",
+  "build-tools",
+  "platforms",
+  "toolbox",
 ] as const
 
 const DEVELOPER_COLLAPSE_NAMES = [

@@ -11,8 +11,10 @@ import type {
   DriveFacts,
   DiskNode,
   DriveInfo,
+  MaintenanceCommandRequest,
   SharedStorageEvidence,
 } from "@disklizard/core"
+import type { MaintenanceCommandResult } from "../main/maintenance-commands"
 import type { UpdaterState } from "../main/updater-controller"
 import type { DesktopNativeBundle } from "@disklizard/app/native-i18n"
 import type { DiskStorageDiagnostics } from "../main/disk-platform"
@@ -99,6 +101,7 @@ export type DiskLizardAPI = {
   getVolumeInfo?: (path: string) => Promise<{ icon?: string; canEject: boolean } | null>
   revealVolume?: (path: string) => Promise<boolean>
   ejectVolume?: (path: string) => Promise<boolean>
+  onAgentReview?: (cb: (request: { root: string; paths: string[] }) => void) => () => void
   getHomePath: () => Promise<string>
   getDrives: () => Promise<DiskLizardDrive[]>
   onDriveFacts: (cb: (update: DiskLizardDriveFactsUpdate) => void) => () => void
@@ -125,6 +128,7 @@ export type DiskLizardAPI = {
   authorizeDeletePaths: (paths: readonly string[]) => Promise<DiskLizardDeleteAuthorizationOutcome[]>
   checkDeleteAccess: (path: string) => Promise<DiskLizardPathAccess>
   deletePath: (path: string, options: DiskLizardDeleteOptions) => Promise<{ ok: true }>
+  runMaintenanceCommand?: (request: MaintenanceCommandRequest) => Promise<MaintenanceCommandResult>
   previewPath: (path: string) => Promise<DiskLizardFilePreview>
   systemPreviewPath: (path: string) => Promise<void>
   openPath: (path: string) => Promise<void>

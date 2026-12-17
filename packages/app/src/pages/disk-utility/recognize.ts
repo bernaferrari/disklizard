@@ -397,7 +397,7 @@ const DIR_RULES: Rule[] = [
     cleanup: "protected",
   },
   {
-    re: /^\.opencode$|^\.cursor$|^\.continue$|^\.aider$|^\.windsurf$|^\.cline$|^\.roo$/,
+    re: /^\.opencode$|^\.cursor$|^\.continue$|^\.aider$|^\.windsurf$|^\.cline$|^\.roo$|^\.t3$|^\.hermes$|^\.superconductor$|^\.omp$|^\.openclaw$|^\.grok$|^\.omo$/,
     safety: "system",
     tag: "Coding agent data",
     hint: "May contain configuration, history, or active sessions",
@@ -680,7 +680,7 @@ const PATH_HINTS: { re: RegExp; r: Recognition }[] = [
     },
   },
   {
-    re: /\/(?:AppData\/Local\/pnpm|\.local\/share\/pnpm)\/store(?:\/|$)/i,
+    re: /\/(?:AppData\/Local\/pnpm|\.local\/share\/pnpm|Library\/pnpm)\/store(?:\/|$)/i,
     r: {
       tag: "pnpm package store",
       safety: "cache",
@@ -688,6 +688,109 @@ const PATH_HINTS: { re: RegExp; r: Recognition }[] = [
       developer: "toolchain-cache",
       ecosystem: "node",
       confidence: "verified",
+    },
+  },
+  {
+    re: /\/\.npm\/_npx(?:\/|$)/i,
+    r: {
+      tag: "npx cache",
+      safety: "cache",
+      hint: "npx re-downloads packages on demand",
+      developer: "toolchain-cache",
+      ecosystem: "node",
+      confidence: "verified",
+    },
+  },
+  {
+    re: /\/(?:\.cache|Library\/Caches)\/uv(?:\/|$)/i,
+    r: {
+      tag: "uv package cache",
+      safety: "cache",
+      hint: "uv re-downloads Python wheels and archives",
+      developer: "toolchain-cache",
+      ecosystem: "python",
+      confidence: "verified",
+    },
+  },
+  {
+    re: /\/Library\/Caches\/Homebrew(?:\/|$)/i,
+    r: {
+      tag: "Homebrew cache",
+      safety: "cache",
+      hint: "Homebrew re-downloads bottles and casks",
+      developer: "toolchain-cache",
+      ecosystem: "tooling",
+      confidence: "verified",
+    },
+  },
+  {
+    re: /\/Library\/Caches\/Yarn(?:\/|$)/i,
+    r: {
+      tag: "Yarn package cache",
+      safety: "cache",
+      hint: "Yarn re-downloads packages",
+      developer: "toolchain-cache",
+      ecosystem: "node",
+      confidence: "verified",
+    },
+  },
+  {
+    re: /\/Library\/Caches\/electron(?:\/|$)/i,
+    r: {
+      tag: "Electron download cache",
+      safety: "cache",
+      hint: "Electron re-downloads binaries on install",
+      developer: "toolchain-cache",
+      ecosystem: "node",
+      confidence: "verified",
+    },
+  },
+  {
+    re: /\/(?:Library\/Caches|\.cache)\/ms-playwright(?:\/|$)/i,
+    r: {
+      tag: "Playwright browsers",
+      safety: "cache",
+      hint: "Playwright re-downloads browser binaries on demand",
+      developer: "toolchain-cache",
+      ecosystem: "web",
+      confidence: "likely",
+      cleanup: "review",
+    },
+  },
+  {
+    re: /\/(?:\.cache|\.omp)\/puppeteer(?:\/|$)/i,
+    r: {
+      tag: "Puppeteer browsers",
+      safety: "cache",
+      hint: "Puppeteer re-downloads browser binaries on demand",
+      developer: "toolchain-cache",
+      ecosystem: "web",
+      confidence: "likely",
+      cleanup: "review",
+    },
+  },
+  {
+    re: /\/\.gradle\/jdks(?:\/|$)/i,
+    r: {
+      tag: "Gradle auto-provisioned JDKs",
+      safety: "system",
+      hint: "Contains auto-downloaded JDKs and archives — review duplicate vendors",
+      developer: "toolchain-cache",
+      ecosystem: "jvm",
+      confidence: "likely",
+      cleanup: "review",
+    },
+  },
+  {
+    re: /\/\.konan(?:\/|$)/i,
+    r: {
+      tag: "Kotlin/Native toolchains",
+      safety: "system",
+      hint: "Contains prebuilt Kotlin/Native versions — review old releases",
+      developer: "toolchain-cache",
+      ecosystem: "jvm",
+      confidence: "likely",
+      cleanup: "review",
     },
   },
   {

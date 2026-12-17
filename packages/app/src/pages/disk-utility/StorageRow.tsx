@@ -1,5 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from "react"
-import { Check, ChevronRight, Plus } from "lucide-react"
+import { Check, ChevronRight, File, Folder, Layers, Plus } from "lucide-react"
 import type { PointerDragSource } from "./pointer-drag"
 import { cn } from "@/lib/utils"
 import { SearchHighlight } from "./SearchHighlight"
@@ -10,7 +10,7 @@ import { useLanguage } from "./runtime"
 import type { DiskScanNode } from "./types"
 
 /**
- * One line of the storage ledger: color dot, name, size. Everything else —
+ * One line of the storage ledger: item icon, name, size. Everything else —
  * the location line, the collect toggle, the drill chevron — appears only
  * when it carries information for this row.
  */
@@ -37,11 +37,12 @@ export function StorageRow(props: {
   const language = useLanguage()
   const name = diskNodeDisplayName(props.node)
   const aggregate = !!props.node.isOther
+  const Glyph = aggregate ? Layers : props.node.isDir ? Folder : File
   const reviewName = itemIdentity(props.node).reviewTitle
   return (
     <div
       className={cn(
-        "group relative flex h-full items-center rounded-md transition-colors duration-100",
+        "group relative flex h-full items-center rounded-[10px] transition-colors duration-100",
         !props.active &&
           (props.hovered
             ? "bg-[var(--dl-row-hover)]"
@@ -64,24 +65,25 @@ export function StorageRow(props: {
         onPointerDown={(event) => {
           if (props.draggable) props.onDragStart(event)
         }}
-        className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-md pr-2 pl-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] focus-visible:ring-inset"
+        className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-[10px] pr-2 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] focus-visible:ring-inset"
         title={props.node.path}
         onClick={props.onActivate}
         onFocus={props.onFocus}
         onKeyDown={props.onKeyDown}
       >
-        <span
-          className={cn(
-            "size-2.5 shrink-0 rounded-full",
-            !props.node.isDir && !aggregate && "rounded-[3px]"
-          )}
-          style={{ background: props.color }}
+        <Glyph
+          className="size-[18px] shrink-0"
+          style={{
+            color: props.color,
+            fill: `color-mix(in oklab, currentColor ${props.node.isDir ? 32 : 14}%, transparent)`,
+          }}
+          strokeWidth={1.8}
           aria-hidden
         />
         <span className="min-w-0 flex-1">
           <span
             className={cn(
-              "block truncate text-[13.5px] leading-5",
+              "block truncate text-[14px] leading-5",
               aggregate || props.collected || props.includedBy
                 ? "text-text-weak"
                 : "text-text-strong"
@@ -90,16 +92,7 @@ export function StorageRow(props: {
             <SearchHighlight text={name} query={props.query} />
           </span>
           {props.location ? (
-            <span
-              className={cn(
-                "block truncate text-[11.5px] leading-4 group-focus-within:text-text-weak group-hover:text-text-weak",
-                props.active || props.hovered
-                  ? "text-text-weak"
-                  : "text-text-weaker"
-              )}
-            >
-              <SearchHighlight text={props.location} query={props.query} />
-            </span>
+            <ResultPath path={props.location} query={props.query} />
           ) : null}
         </span>
         <span className="flex shrink-0 flex-col items-end">
@@ -119,11 +112,11 @@ export function StorageRow(props: {
             </span>
           ) : null}
         </span>
-        <span className="w-6 shrink-0" aria-hidden />
+
         <ChevronRight
           className={cn(
             "size-3.5 shrink-0 text-text-weaker",
-            props.node.isDir && !aggregate ? "opacity-60" : "opacity-0"
+            props.node.isDir && !aggregate ? "opacity-70" : "opacity-0"
           )}
           aria-hidden
         />
@@ -132,10 +125,9 @@ export function StorageRow(props: {
         <button
           type="button"
           className={cn(
-            "absolute top-1/2 right-[34px] grid size-6 -translate-y-1/2 place-items-center rounded-full transition-[opacity,background-color,color] duration-150 outline-none before:absolute before:-inset-1 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]",
-            props.collected
-              ? "bg-[var(--dl-accent)] text-white opacity-100"
-              : "bg-[var(--dl-raised)] text-text-strong opacity-0 shadow-[0_1px_3px_rgb(0_0_0/0.3)] group-focus-within:opacity-100 group-hover:opacity-100 hover:brightness-110 [@media(hover:none)]:opacity-100"
+            "absolute top-1/2 left-px grid size-8 -translate-y-1/2 place-items-center rounded-full transition-opacity duration-150 outline-none focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]",
+            !props.collected &&
+              "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
           )}
           aria-pressed={props.collected}
           aria-label={language.t(
@@ -152,13 +144,56 @@ export function StorageRow(props: {
           )}
           onClick={props.onToggleCollect}
         >
-          {props.collected ? (
-            <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
-          ) : (
-            <Plus className="size-3.5" strokeWidth={2.25} aria-hidden />
-          )}
+          <span
+            className={cn(
+              "pointer-events-none grid size-6 place-items-center rounded-full",
+              props.collected
+                ? "bg-[var(--dl-accent)] text-white"
+                : "bg-[var(--dl-raised)] text-text-strong"
+            )}
+            style={
+              props.collected
+                ? undefined
+                : { boxShadow: `inset 0 0 0 1.5px ${props.color}` }
+            }
+          >
+            {props.collected ? (
+              <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
+            ) : (
+              <Plus className="size-3.5" strokeWidth={2.25} aria-hidden />
+            )}
+          </span>
         </button>
       ) : null}
     </div>
+  )
+}
+
+// Let the prefix give up space first so the match stays visible in a narrow sidebar.
+function ResultPath({ path, query }: { path: string; query: string }) {
+  const needle = query.trim().toLocaleLowerCase()
+  const match = needle ? path.toLocaleLowerCase().lastIndexOf(needle) : -1
+  const end = match < 0 ? path.length : match
+  const split = Math.max(
+    path.lastIndexOf("/", end),
+    path.lastIndexOf("\\", end),
+    0
+  )
+  return (
+    <span className="flex text-[12px] leading-[17px] text-text-weak">
+      <span className="sr-only">{path}</span>
+      {split > 0 && (
+        <span aria-hidden className="min-w-[1em] truncate">
+          <SearchHighlight text={path.slice(0, split)} query={query} />
+        </span>
+      )}
+      <span
+        aria-hidden
+        className="min-w-0 shrink-0 truncate"
+        style={{ maxWidth: split ? "calc(100% - 1em)" : "100%" }}
+      >
+        <SearchHighlight text={path.slice(split)} query={query} />
+      </span>
+    </span>
   )
 }

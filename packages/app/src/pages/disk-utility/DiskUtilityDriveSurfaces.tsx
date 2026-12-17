@@ -6,8 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
-import { ChevronDown, Eject, FolderOpen, RotateCw, X } from "lucide-react"
-import { Network } from "lucide-react"
+import { Ellipsis, Eject, Network, FolderOpen, RotateCw, X } from "lucide-react"
 import { useEffect, useId, useState } from "react"
 import type { DiskDriveInfo } from "./types"
 import { formatBytes, formatCount, shortBytes } from "./format"
@@ -196,22 +195,21 @@ export function VolumeRow(props: {
 
   if (ejected) return null
   const pressure = volumePressure(displayUsed, props.drive.total)
-  const barFill = failed
-    ? "var(--dl-danger)"
-    : scanning
-      ? undefined
-      : pressure === "critical"
-        ? "linear-gradient(90deg, oklch(0.78 0.16 60), oklch(0.64 0.21 27))"
-        : pressure === "tight"
-          ? "linear-gradient(90deg, oklch(0.78 0.15 150), oklch(0.8 0.15 85))"
-          : "linear-gradient(90deg, oklch(0.8 0.17 150), oklch(0.74 0.14 200), oklch(0.66 0.18 256))"
+  const tint =
+    props.drive.type === "removable" ? "var(--dl-external)" : "var(--dl-accent)"
+  const barFill = scanning
+    ? undefined
+    : failed || pressure === "critical"
+      ? "var(--dl-danger)"
+      : pressure === "tight"
+        ? "var(--dl-warning)"
+        : tint
   const left =
     scanning || failed || (canView && !hasTotal)
       ? subtitle
       : hasTotal
-        ? language.t("disk.ui.home.used", {
+        ? language.t("disk.ui.home.usedSpace", {
             used: formatBytes(displayUsed),
-            total: formatBytes(props.drive.total),
           })
         : volumeSubtitle({ ...props.drive, sharedFree: undefined })
   const right = scanning
@@ -227,72 +225,28 @@ export function VolumeRow(props: {
     <div
       id={props.job ? `disklizard-volume-${props.job.id}` : undefined}
       data-scan-files={scanning ? props.job?.files : undefined}
-      className="group relative flex items-center gap-5 rounded-2xl bg-[var(--dl-well)] px-5 py-5 shadow-[inset_0_0_0_0.5px_var(--dl-separator)] transition-colors duration-150 hover:bg-[var(--dl-well-strong)] max-sm:flex-wrap"
+      className="grid h-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-5 rounded-2xl border border-[var(--dl-separator)] bg-[var(--dl-panel)] p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_6px_16px_-8px_rgb(0_0_0/0.12)]"
     >
       {volumeInfo?.icon ? (
-        <img
-          src={volumeInfo.icon}
-          alt=""
-          className="size-14 shrink-0 object-contain"
-        />
+        <img src={volumeInfo.icon} alt="" className="size-12 object-contain" />
       ) : (
-        <VolumeGlyph
-          type={props.drive.type}
-          startup={isStartupVolume(props.drive.path)}
-        />
+        <VolumeGlyph type={props.drive.type} />
       )}
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-2">
-          <p className="truncate text-[17px] font-semibold tracking-[-0.015em] text-text-strong">
-            {props.drive.name}
-          </p>
-          <span className="shrink-0 truncate text-[12.5px] text-text-weaker">
-            {volumeSubtitle({ ...props.drive, sharedFree: undefined })}
-          </span>
-        </div>
-        <div
-          className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--dl-well-strong)]"
-          role={scanning ? "progressbar" : undefined}
-          aria-label={scanning ? props.drive.name : undefined}
-          aria-valuemin={scanning ? 0 : undefined}
-          aria-valuemax={scanning ? 100 : undefined}
-          aria-valuenow={scanning ? Math.floor(props.job?.pct ?? 0) : undefined}
+      <div className="min-w-0">
+        <p
+          title={props.drive.name}
+          className="truncate text-[17px] font-semibold tracking-[-0.02em] text-text-strong"
         >
-          <div
-            className="dl-volume-bar-fill h-full rounded-[inherit] transition-transform duration-300 ease-out"
-            data-settled={canView ? "" : undefined}
-            data-scanning={scanning ? "" : undefined}
-            style={{
-              width: `${scanning ? Math.round(fill * 1000) / 10 : Math.max(1.5, Math.round(fill * 1000) / 10)}%`,
-              background: barFill,
-            }}
-          />
-        </div>
-        <div
-          className="mt-2 flex items-center justify-between gap-3 text-[12.5px] tabular-nums"
-          title={
-            props.job?.status === "complete" && completedPerformance
-              ? language.t("disk.drive.completedTitle", {
-                  duration: formatScanDuration(completedPerformance.elapsedMs),
-                  rate: formatScanRate(
-                    completedPerformance.filesPerSecond,
-                    "files"
-                  ),
-                })
-              : (props.job?.currentPath ?? props.drive.path)
-          }
+          {props.drive.name}
+        </p>
+        <p
+          title={volumeSubtitle(props.drive)}
+          className="truncate text-[13px] text-text-weak"
         >
-          <span
-            className={`min-w-0 truncate ${failed ? "text-[var(--dl-danger)]" : "text-text-weak"}`}
-          >
-            {left}
-          </span>
-          {right ? (
-            <span className="shrink-0 font-medium text-text-base">{right}</span>
-          ) : null}
-        </div>
+          {volumeSubtitle({ ...props.drive, sharedFree: undefined })}
+        </p>
       </div>
-      <div className="flex shrink-0 items-center gap-1 max-sm:ml-auto">
+      <div className="flex items-center gap-1">
         <ShadcnButton
           type="button"
           data-disk-primary-action={props.primary ? "" : undefined}
@@ -300,7 +254,7 @@ export function VolumeRow(props: {
             (props.primary && !scanning) || canView ? "default" : "secondary"
           }
           size="lg"
-          className="min-w-[88px] px-5"
+          className="min-w-18 px-4 text-[14px] font-medium shadow-xs"
           disabled={disabled}
           title={disabled ? language.t("disk.drive.scanLimit") : undefined}
           aria-label={
@@ -325,9 +279,9 @@ export function VolumeRow(props: {
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label={language.t("disk.volume.actions")}
-              className="grid size-9 place-items-center rounded-full text-text-weak hover:bg-[var(--dl-well-strong)] hover:text-text-strong"
+              className="grid size-9 place-items-center rounded-lg text-text-weak outline-none hover:bg-[var(--dl-well-strong)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
             >
-              <ChevronDown className="size-4" />
+              <Ellipsis className="size-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {canView && (
@@ -372,8 +326,61 @@ export function VolumeRow(props: {
           </DropdownMenu>
         )}
       </div>
+      {(hasTotal || scanning || failed || canView) && (
+        <div className="col-span-full min-w-0">
+          {(hasTotal || scanning) && (
+            <div
+              className="h-2 overflow-hidden rounded-full bg-[var(--dl-well-strong)]"
+              role={scanning ? "progressbar" : undefined}
+              aria-label={scanning ? props.drive.name : undefined}
+              aria-valuemin={scanning ? 0 : undefined}
+              aria-valuemax={scanning ? 100 : undefined}
+              aria-valuenow={
+                scanning ? Math.floor(props.job?.pct ?? 0) : undefined
+              }
+            >
+              <div
+                className="dl-volume-bar-fill h-full rounded-[inherit] transition-transform duration-300 ease-out"
+                data-settled={canView ? "" : undefined}
+                data-scanning={scanning ? "" : undefined}
+                style={{
+                  width: `${fill * 100}%`,
+                  background: barFill,
+                }}
+              />
+            </div>
+          )}
+          <div
+            className="flex items-center justify-between gap-3 text-[13px] tabular-nums not-first:mt-2"
+            title={
+              props.job?.status === "complete" && completedPerformance
+                ? language.t("disk.drive.completedTitle", {
+                    duration: formatScanDuration(
+                      completedPerformance.elapsedMs
+                    ),
+                    rate: formatScanRate(
+                      completedPerformance.filesPerSecond,
+                      "files"
+                    ),
+                  })
+                : (props.job?.currentPath ?? props.drive.path)
+            }
+          >
+            <span
+              className={`min-w-0 break-words ${failed ? "text-[var(--dl-danger)]" : "text-text-weak"}`}
+            >
+              {left}
+            </span>
+            {right ? (
+              <span className="shrink-0 font-medium text-text-strong">
+                {right}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      )}
       {actionError && (
-        <p role="alert" className="w-full text-xs text-text-weak">
+        <p role="alert" className="col-span-full w-full text-xs text-text-weak">
           {language.t("disk.volume.ejectFailed")}
         </p>
       )}
@@ -381,61 +388,54 @@ export function VolumeRow(props: {
   )
 }
 
-function VolumeGlyph(props: { type: DiskDriveInfo["type"]; startup: boolean }) {
-  const gradient = useId()
+function VolumeGlyph({ type }: { type: DiskDriveInfo["type"] }) {
+  const id = useId()
+  if (type === "network")
+    return <Network className="size-12 p-2 text-text-weak" aria-hidden />
+  const external = type === "removable"
   return (
-    <span
-      className="grid h-14 w-11 shrink-0 place-items-center"
-      aria-hidden="true"
-    >
-      {props.type === "network" ? (
-        <Network className="size-7 text-text-weak" strokeWidth={1.4} />
-      ) : (
-        <svg width="36" height="49" viewBox="0 0 28 38" fill="none">
-          <defs>
-            <linearGradient
-              id={gradient}
-              x1="3"
-              y1="2"
-              x2="25"
-              y2="36"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop stopColor="#e2e5ea" />
-              <stop offset="0.5" stopColor="#a5aab3" />
-              <stop offset="1" stopColor="#747b87" />
-            </linearGradient>
-          </defs>
-          <rect
-            x="3"
-            y="2"
-            width="22"
-            height="33"
-            rx="3"
-            fill={`url(#${gradient})`}
-            stroke="#ffffff"
-            strokeOpacity="0.25"
-          />
-          <rect
-            x="5"
-            y="4"
-            width="18"
-            height="27"
-            rx="1.5"
-            stroke="#ffffff"
-            strokeOpacity="0.2"
-          />
-          <path
-            d="M8 32.5h7"
-            stroke="#343944"
-            strokeOpacity="0.7"
-            strokeWidth="1.3"
-            strokeLinecap="round"
-          />
-          <circle cx="20" cy="32.5" r="0.8" fill="#e1e8ed" />
-        </svg>
-      )}
-    </span>
+    <svg viewBox="0 0 48 48" className="size-12 drop-shadow-sm" aria-hidden>
+      <defs>
+        <linearGradient id={id} x2=".9" y2="1">
+          <stop stopColor={external ? "#a6f4e6" : "#f2f6fc"} />
+          <stop offset=".5" stopColor={external ? "#6ddac9" : "#d2dbe6"} />
+          <stop offset="1" stopColor={external ? "#36ad9e" : "#a6b3c5"} />
+        </linearGradient>
+        <linearGradient id={`${id}-edge`}>
+          <stop stopColor={external ? "#12615b" : "#596475"} />
+          <stop offset=".1" stopColor={external ? "#259389" : "#929ead"} />
+          <stop offset=".9" stopColor={external ? "#18756e" : "#64748a"} />
+          <stop offset="1" stopColor={external ? "#135851" : "#475364"} />
+        </linearGradient>
+      </defs>
+      <path
+        d="M3 29 8 10Q9 6 13 6H35Q39 6 40 10L45 29V37Q45 41 41 41H7Q3 41 3 37Z"
+        fill={`url(#${id}-edge)`}
+      />
+      <path
+        d="M3 29 8 10Q9 6 13 6H35Q39 6 40 10L45 29Q45 32 41 32H7Q3 32 3 29Z"
+        fill={`url(#${id})`}
+        stroke="white"
+        strokeOpacity=".4"
+      />
+      <path
+        d="M6 29.5h36"
+        stroke="white"
+        strokeOpacity=".3"
+        strokeLinecap="round"
+      />
+      <circle cx="39" cy="36" r="2.3" fill="#142334" opacity=".4" />
+      <rect
+        x="7"
+        y="35"
+        width="20"
+        height="2"
+        rx="1"
+        fill="#142334"
+        opacity=".6"
+      />
+      <circle cx="39" cy="36" r="1.5" fill="#adffce" />
+    </svg>
   )
 }
 
@@ -480,7 +480,7 @@ export function FolderJobRow(props: {
       })
   return (
     <div
-      className="flex items-center gap-4 rounded-2xl bg-[var(--dl-well)] px-5 py-4 shadow-[inset_0_0_0_0.5px_var(--dl-separator)]"
+      className="flex items-center gap-5 px-6 py-4"
       data-scan-files={scanning ? job.files : undefined}
     >
       <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--dl-well-strong)] text-text-weak">
@@ -527,12 +527,13 @@ export function FolderJobRow(props: {
           {summary}
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex w-[130px] shrink-0 items-center gap-1.5">
         {!failed ? (
           <ShadcnButton
             type="button"
             variant={scanning ? "secondary" : "default"}
-            className="min-w-[80px]"
+            size="lg"
+            className="w-[88px]"
             aria-label={
               scanning
                 ? language.t("disk.drive.cancelLabel", { name: job.label })
@@ -548,7 +549,7 @@ export function FolderJobRow(props: {
         {!scanning ? (
           <button
             type="button"
-            className="grid size-8 place-items-center rounded-full text-text-weak outline-none hover:bg-[var(--dl-well-strong)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
+            className="ml-auto grid size-9 place-items-center rounded-lg text-text-weak outline-none hover:bg-[var(--dl-well-strong)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
             aria-label={language.t("disk.drive.closeMap", { name: job.label })}
             title={language.t("disk.drive.closeMap", { name: job.label })}
             onClick={() => props.onClose(job.id)}

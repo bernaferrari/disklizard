@@ -246,7 +246,7 @@ export function DiskUtilityView({ model }: { model: DiskUtilityViewProps }) {
                     ) : (
                       <div
                         onContextMenu={openContextMenu}
-                        className="relative flex min-h-0 w-full flex-1 overflow-hidden max-[840px]:grid max-[840px]:grid-rows-[minmax(260px,45%)_minmax(0,1fr)]"
+                        className="relative flex min-h-0 w-full flex-1 overflow-hidden max-[760px]:grid max-[760px]:grid-rows-[minmax(260px,45%)_minmax(0,1fr)]"
                       >
                         <DiskLandscape {...landscape} />
 

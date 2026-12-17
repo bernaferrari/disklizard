@@ -30,7 +30,7 @@ const AGE_LABEL = {
 
 /** Shared look for the Clean up toolbar's search, menus, and filter trigger. */
 export const cleanupToolbarControl =
-  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--dl-separator)] px-3 text-[13px] whitespace-nowrap text-text-base outline-none transition-colors hover:border-[var(--dl-well-strong)] hover:bg-[var(--dl-well)] focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] data-[popup-open]:bg-[var(--dl-well)]"
+  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--dl-separator)] bg-[var(--dl-panel)] px-3 text-[13px] whitespace-nowrap text-text-strong outline-none transition-colors hover:border-[var(--dl-well-strong)] hover:bg-[var(--dl-well)] focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] data-[popup-open]:bg-[var(--dl-well)]"
 
 /** One choice from a short list, shown as a row of chips so every option is
  * visible at once and operable as a radio group. */
@@ -44,7 +44,7 @@ function ChoiceChips<T extends string>(props: {
     <div
       role="radiogroup"
       aria-labelledby={props.labelledBy}
-      className="flex flex-wrap gap-1.5"
+      className="grid grid-cols-3 gap-1.5"
     >
       {props.options.map((option) => {
         const checked = option.value === props.value
@@ -58,9 +58,9 @@ function ChoiceChips<T extends string>(props: {
             disabled={option.disabled}
             onClick={() => props.onChange(option.value)}
             className={cn(
-              "h-7 rounded-full border px-3 text-[12px] whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] disabled:pointer-events-none disabled:opacity-40",
+              "min-h-9 rounded-lg border px-1.5 py-1 text-[13px] leading-4 font-medium [overflow-wrap:anywhere] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] disabled:pointer-events-none disabled:opacity-40",
               checked
-                ? "border-transparent bg-text-strong font-medium text-[var(--dl-popover)]"
+                ? "border-[color-mix(in_oklab,var(--dl-accent)_45%,transparent)] bg-[color-mix(in_oklab,var(--dl-accent)_14%,transparent)] text-text-strong"
                 : "border-[var(--dl-separator)] text-text-base hover:bg-[var(--dl-well)] hover:text-text-strong"
             )}
           >
@@ -126,16 +126,16 @@ export function CleanupFilters(props: {
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="w-[min(380px,calc(100vw-32px))] gap-4 p-4"
+        className="max-h-[var(--available-height)] w-[min(400px,calc(100vw-32px))] gap-4 overflow-y-auto p-4"
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[13px] font-medium">
+          <p className="text-[15px] font-semibold">
             {language.t("disk.ui.cleanup.filters")}
           </p>
           {active > 0 ? (
             <button
               type="button"
-              className="rounded px-1 py-1 text-[12px] text-text-weak outline-none hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
+              className="rounded px-1 py-1 text-[13px] text-text-weak outline-none hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
               onClick={() => {
                 props.onAge("all")
                 props.onEcosystem("all")
@@ -146,7 +146,7 @@ export function CleanupFilters(props: {
           ) : null}
         </div>
         <div className="space-y-2">
-          <p id={`${id}-age`} className="text-[12px] text-text-weak">
+          <p id={`${id}-age`} className="text-[13px] text-text-weak">
             {language.t("disk.ui.cleanup.unchangedFor")}
           </p>
           <ChoiceChips
@@ -164,7 +164,7 @@ export function CleanupFilters(props: {
           <div className="space-y-1.5">
             <label
               htmlFor={`${id}-days`}
-              className="block text-[12px] text-text-weak"
+              className="block text-[13px] text-text-weak"
             >
               {language.t("disk.developer.policy.customLabel")}
             </label>
@@ -184,7 +184,7 @@ export function CleanupFilters(props: {
             />
             {!resolveDeveloperCleanupAge("custom", props.customDays ?? "30")
               .valid ? (
-              <p role="alert" className="text-[12px] text-text-weak">
+              <p role="alert" className="text-[13px] text-text-weak">
                 {language.t("disk.developer.policy.invalidAge")}
               </p>
             ) : null}
@@ -192,7 +192,7 @@ export function CleanupFilters(props: {
         ) : null}
         {props.ecosystems.length > 1 || props.ecosystem !== "all" ? (
           <div className="space-y-2">
-            <p id={`${id}-ecosystem`} className="text-[12px] text-text-weak">
+            <p id={`${id}-ecosystem`} className="text-[13px] text-text-weak">
               {language.t("disk.ui.cleanup.ecosystem")}
             </p>
             <ChoiceChips

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 import {
   buildCleanupSummary,
+  cleanupCategoryKey,
   partitionCleanupGroups,
   cleanupItemExplanation,
   organizeCleanupGroups,
@@ -353,6 +354,40 @@ test("temp folders get their own Temporary files group, apart from caches", () =
   ])
 })
 
+test("category search finds temporary folders without mixing in caches or counting protected files", () => {
+  const temp = node("/tmp", 70)
+  const locked = node("/var/tmp", 80)
+  const cache = node("/home/dev/.cache/thumbnails", 30)
+  const summary = buildCleanupSummary({
+    ...options,
+    os: "linux",
+    canModify: (candidate) => candidate !== locked,
+    developerItems: [],
+    suggestions: [
+      {
+        safety: "cache",
+        bytes: 180,
+        count: 3,
+        items: [item(temp), item(locked), item(cache)],
+      },
+    ],
+  })
+  const result = organizeCleanupGroups(summary, {
+    grouping: "artifact",
+    sort: "largest",
+    query: "TEMPORARY FILES",
+    categoryLabel: (entry) =>
+      cleanupCategoryKey(entry) === "disk.ui.cleanup.category.temporary"
+        ? "Temporary files"
+        : "Caches",
+  })
+  expect(result.review.map((group) => group.bytes)).toEqual([70])
+  expect(result.locked.map((entry) => entry.node.path)).toEqual(["/var/tmp"])
+  expect(cleanupItemExplanation(result.review[0].items[0])).toBe(
+    "disk.ui.cleanup.reason.temporary"
+  )
+})
+
 test("folder scope respects path boundaries for search and both cleanup sections", () => {
   const summary = buildCleanupSummary({
     ...options,
@@ -378,4 +413,67 @@ test("folder scope respects path boundaries for search and both cleanup sections
   expect(
     organizeCleanupGroups(summary, { ...scope, query: "abc" }).ready
   ).toEqual([])
+})
+
+test("surfaces superseded versions, SQLite databases, and tool commands in their dedicated categories", () => {
+  const oldVersion = node("/Users/dev/.t3/tools/devin/3000.14.30821", 400)
+  const sqliteFile: DiskScanNode = {
+    name: "statev2.sqlite",
+    path: "/Users/dev/.t3/userdata/statev2.sqlite",
+    size: 5_000_000_000,
+    isDir: false,
+    children: [],
+    ext: ".sqlite",
+  }
+  const summary = buildCleanupSummary({
+    ...options,
+    developerItems: [],
+    suggestions: [],
+    insights: [
+      {
+        kind: "superseded-version",
+        node: oldVersion,
+        bytes: oldVersion.size,
+        cleanup: "eligible",
+        family: "devin",
+        supersededBy: "3000.17.20",
+        evidence: ["version-siblings", "superseded-by:3000.17.20"],
+      },
+      {
+        kind: "sqlite-database",
+        node: sqliteFile,
+        bytes: sqliteFile.size,
+        cleanup: "review",
+        family: "sqlite",
+        evidence: ["sqlite-file"],
+      },
+    ],
+    commands: [
+      {
+        key: "pnpm-store-prune",
+        id: "pnpm-store-prune",
+        commandLine: "pnpm store prune",
+        sourcePath: "/Users/dev/Library/pnpm/store",
+        bytes: 12_000_000_000,
+        tool: "pnpm",
+        impact: "prune-cache",
+      },
+    ],
+  })
+  const { ready, review } = organizeCleanupGroups(summary, {
+    grouping: "artifact",
+    sort: "largest",
+    query: "",
+  })
+  expect(ready.map((group) => group.labelKey)).toEqual([
+    "disk.ui.cleanup.category.superseded",
+  ])
+  expect(review.map((group) => group.labelKey)).toEqual([
+    "disk.ui.cleanup.category.sqlite",
+  ])
+  expect(cleanupItemExplanation(review[0].items[0])).toBe(
+    "disk.ui.cleanup.reason.sqlite"
+  )
+  expect(summary.commands).toHaveLength(1)
+  expect(summary.commands[0].commandLine).toBe("pnpm store prune")
 })

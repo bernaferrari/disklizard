@@ -215,7 +215,7 @@ export function DiskLandscape({
                               wedges into tile poses on one surface; CenterOverlay yields
                               while a morph owns the view. */}
       <div
-        className="@container [container-type:inline-size] absolute inset-x-0 top-0 bottom-[var(--dl-footer-height)]"
+        className="[container-type:size] absolute inset-x-0 top-0 bottom-[var(--dl-footer-height)]"
         style={{
           visibility: scanMode !== "map" && !morphing ? "hidden" : "visible",
         }}
@@ -368,7 +368,7 @@ export function DiskLandscape({
         </div>
         <div
           className={cn(
-            "flex min-w-0 items-center justify-end",
+            "flex min-w-0 items-center justify-end empty:hidden",
             selectedNode && "flex-1 max-[1320px]:w-full"
           )}
         >
@@ -379,7 +379,7 @@ export function DiskLandscape({
             !collectionDragNode &&
             !effectiveCollection.length &&
             scanMode === "map" && (
-              <p className="max-w-[48cqw] text-right text-[13px] leading-5 text-balance text-text-weak">
+              <p className="max-w-[48cqw] text-right text-[13px] leading-5 text-balance text-text-weak @max-[520px]:hidden">
                 {language.t("disk.map.navigationHint")}
               </p>
             )}

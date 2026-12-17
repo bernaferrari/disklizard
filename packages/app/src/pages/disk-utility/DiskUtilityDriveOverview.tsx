@@ -1,5 +1,5 @@
 import { Button } from "@/components/dl/button"
-import { ChevronRight, FolderPlus, ShieldAlert } from "lucide-react"
+import { ChevronRight, FolderOpen, ShieldAlert } from "lucide-react"
 import { Icon } from "@/components/dl/icon"
 import { ScrollView } from "@/components/dl/scroll-view"
 import type {
@@ -66,19 +66,22 @@ export function DriveOverview(props: {
           centered when the home screen overflows (native macOS scrollbars). */}
       <ScrollView className="min-h-0 flex-1 [scrollbar-gutter:stable_both-edges]">
         {!props.loading && props.drives.length > 0 ? (
-          <div className="mx-auto w-full max-w-[760px] px-6 pt-12 pb-10">
-            {/* The page's hero sits on the window's axis; the lists below keep
-                a shared left edge for scanning. */}
-            <header className="slide-in-from-bottom-1.5 mb-10 animate-in text-center duration-[260ms] fade-in">
+          <div
+            className={`mx-auto flex min-h-full w-full flex-col justify-center px-6 pt-8 pb-[clamp(32px,10vh,112px)] ${props.drives.length === 1 ? "max-w-[624px]" : "max-w-[864px]"}`}
+          >
+            <header className="mb-8 text-center">
               <h1 className="text-[30px] leading-tight font-semibold tracking-[-0.03em] text-text-strong">
                 {language.t("disk.ui.home.title")}
               </h1>
-              <p className="mt-1.5 text-[14px] text-text-weak">
+              <p className="mt-2 text-[15px] text-text-weak">
                 {language.t("disk.ui.home.subtitle")}
               </p>
             </header>
-            <section aria-label={language.t("disk.drive.volumes")}>
-              <div className="flex flex-col gap-3">
+            <section
+              aria-label={language.t("disk.drive.volumes")}
+              className="grid gap-4"
+            >
+              <div className="flex flex-wrap gap-4">
                 {props.drives.map((drive, index) => {
                   const retainedMap = props.openMaps.find((map) =>
                     diskPathEquals(map.sourcePath, drive.path, platform.os)
@@ -86,7 +89,7 @@ export function DriveOverview(props: {
                   return (
                     <div
                       key={drive.path}
-                      className="animate-in duration-[240ms] fill-mode-both fade-in slide-in-from-bottom-2"
+                      className="min-w-0 grow basis-[370px] animate-in duration-200 fill-mode-both fade-in empty:hidden"
                       style={{
                         animationDelay: `${Math.min(90, index * 30)}ms`,
                       }}
@@ -107,25 +110,27 @@ export function DriveOverview(props: {
                     </div>
                   )
                 })}
-                {/* Secondary to the disks: one slim line, not a second card. */}
-                <button
-                  type="button"
-                  className="group flex h-11 items-center gap-2.5 rounded-xl border border-dashed border-[var(--dl-well-strong)] px-3.5 text-left transition-colors outline-none hover:border-[var(--dl-accent)] hover:bg-[var(--dl-well)] focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
-                  title={language.t("disk.drop.restingHint")}
-                  onClick={props.onChooseFolder}
-                >
-                  <FolderPlus
-                    className="size-4 shrink-0 text-text-weak transition-colors group-hover:text-[var(--dl-accent)]"
-                    strokeWidth={1.75}
+              </div>
+              <button
+                type="button"
+                className="mt-2 inline-flex min-h-11 items-center gap-2.5 justify-self-center rounded-xl border border-[var(--dl-separator)] bg-[var(--dl-panel)] px-4 text-[14px] font-medium text-text-strong shadow-[0_1px_3px_rgb(0_0_0/0.05)] transition-[background-color,box-shadow,transform] outline-none hover:bg-[var(--dl-well)] focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] active:scale-[0.98]"
+                onClick={props.onChooseFolder}
+              >
+                <FolderOpen
+                  className="size-[18px] text-[var(--dl-accent)]"
+                  aria-hidden
+                />
+                {language.t("disk.ui.home.folder")}
+                {platform.os && platform.os !== "linux" && (
+                  <kbd
                     aria-hidden
-                  />
-                  <span className="shrink-0 text-[13px] font-medium text-text-strong">
-                    {language.t("disk.ui.home.folder")}
-                  </span>
-                  <span className="min-w-0 truncate text-[12.5px] text-text-weaker max-sm:hidden">
-                    {language.t("disk.ui.home.dropHint")}
-                  </span>
-                </button>
+                    className="ml-1 rounded-md bg-[var(--dl-well)] px-1.5 py-0.5 font-sans text-[12px] font-medium tracking-wide text-text-weak"
+                  >
+                    {platform.os === "macos" ? "⌘O" : "Ctrl O"}
+                  </kbd>
+                )}
+              </button>
+              <div className="divide-y divide-[var(--dl-separator)] rounded-2xl border border-[var(--dl-separator)] bg-[var(--dl-panel)] empty:hidden">
                 {props.folderJobs.map((job) => (
                   <div
                     key={job.id}
@@ -167,7 +172,7 @@ export function DriveOverview(props: {
             {/* Cloud folders are an occasional target; keep them one quiet
                 click away instead of a permanent second list. */}
             {props.diagnostics?.locations.length ? (
-              <details className="group mt-8">
+              <details className="group mt-6">
                 <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md px-1 py-1 text-[13px] text-text-weak outline-none select-none hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] [&::-webkit-details-marker]:hidden">
                   <ChevronRight
                     className="size-3.5 transition-transform duration-150 group-open:rotate-90"
@@ -185,16 +190,13 @@ export function DriveOverview(props: {
               </details>
             ) : null}
 
-            <div className="mt-6">
+            <div className="mt-6 grid gap-6 empty:hidden">
               {props.openMaps.length > 0 ? (
-                <section
-                  className="py-4"
-                  aria-labelledby="disk-open-maps-heading"
-                >
-                  <div className="mb-3 flex flex-col gap-1">
+                <section aria-labelledby="disk-open-maps-heading">
+                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                     <h3
                       id="disk-open-maps-heading"
-                      className="text-[12px] font-semibold tracking-[0.06em] text-text-weaker uppercase"
+                      className="text-[15px] font-semibold tracking-[-0.012em] text-text-strong"
                     >
                       {language.t("disk.drive.openMaps")}
                     </h3>
@@ -206,10 +208,10 @@ export function DriveOverview(props: {
                     {props.openMaps.map((map) => (
                       <article
                         key={map.id}
-                        className="flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-[var(--dl-well)] px-3.5 py-2"
+                        className="flex min-h-14 min-w-0 items-center gap-3 rounded-xl border border-[var(--dl-separator)] bg-[var(--dl-panel)] px-3.5 py-2"
                       >
                         <span
-                          className="grid size-9 shrink-0 place-items-center rounded-full bg-background-base text-text-weak"
+                          className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--dl-well)] text-text-weak"
                           aria-hidden="true"
                         >
                           <Icon name="folder" className="size-4" />
@@ -255,9 +257,9 @@ export function DriveOverview(props: {
               ) : null}
 
               {props.pinnedLocations.length > 0 ? (
-                <section className="py-4">
-                  <div className="mb-3 flex flex-col gap-1">
-                    <h3 className="text-[12px] font-semibold tracking-[0.06em] text-text-weaker uppercase">
+                <section>
+                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-[15px] font-semibold tracking-[-0.012em] text-text-strong">
                       {language.t("disk.drive.saved")}
                     </h3>
                     <span className="text-13-regular text-text-weaker">

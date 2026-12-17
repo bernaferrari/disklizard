@@ -284,8 +284,7 @@ export function Treemap(props: {
                 : formatBytes(r.node.size)
             // Budget one line of 12px tabular text plus the tile padding.
             // Narrow, tall tiles can still explain their size without crowding the name.
-            // Nested headers name their folder only; the tiles inside already
-            // carry sizes, so repeating one per level is just more chrome.
+            // Keep narrow headers for the name. Wider ones can carry the total.
             const sizeFits = r.expanded
               ? r.w >=
                 Math.max(
@@ -297,8 +296,14 @@ export function Treemap(props: {
             // Label a tile only when a meaningful part of its name fits;
             // stubs like "Libr…" add noise without telling anyone anything.
             const tileName = r.displayName ?? diskNodeDisplayName(r.node)
+            // Two 18px lines, vertical padding and (when present) a 20px size plus gap.
+            const wrapName =
+              !r.expanded &&
+              r.h >= 36 + (r.w < 100 ? 12 : 20) + (sizeFits ? 24 : 0) &&
+              (r.w >= 120 || (r.w >= 76 && /[ ._-]/.test(tileName)))
             const nameFits =
               r.expanded ||
+              wrapName ||
               (r.h >= 30 &&
                 r.w - (r.w < 100 ? 12 : 20) >=
                   Math.min(tileName.length, 9) * 8.2)
@@ -357,7 +362,7 @@ export function Treemap(props: {
                 <span className="block max-w-full min-w-0 flex-1">
                   <span
                     className={
-                      !r.expanded && r.w >= 120 && r.h >= 88
+                      wrapName
                         ? "line-clamp-2 text-[13px] leading-[18px] font-semibold tracking-[-0.01em] [overflow-wrap:anywhere]"
                         : "block truncate text-[13px] leading-5 font-semibold tracking-[-0.01em]"
                     }
@@ -369,9 +374,9 @@ export function Treemap(props: {
                   ) &&
                   !r.expanded &&
                   r.w >= 145 &&
-                  r.h >= 90 ? (
+                  r.h >= 108 ? (
                     <span
-                      className="mt-1 block truncate text-[11px] leading-4 opacity-70"
+                      className="mt-1 block truncate text-[12px] leading-4 opacity-80"
                       title={r.node.path}
                     >
                       {r.node.path

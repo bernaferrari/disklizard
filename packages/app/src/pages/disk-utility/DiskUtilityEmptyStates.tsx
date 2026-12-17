@@ -18,20 +18,20 @@ export function DriveFallback(props: {
         <div className="mb-3 flex items-center gap-3 rounded-[10px] border-0 bg-surface-raised-base p-[18px] shadow-none">
           <span className="size-9 animate-pulse rounded-lg bg-[color-mix(in_oklch,var(--surface-raised-strong)_70%,var(--background-base))] shadow-[0_0_0_1px_color-mix(in_oklch,var(--text-strong)_10%,transparent)]" />
           <span className="min-w-0 flex-1">
-            <span className="block h-3.5 w-36 rounded-sm bg-surface-raised-base" />
-            <span className="mt-2 block h-3 w-52 rounded-sm bg-surface-raised-base/70" />
+            <span className="block h-3.5 w-36 rounded-sm bg-[var(--dl-well-strong)]" />
+            <span className="mt-2 block h-3 w-52 rounded-sm bg-[var(--dl-well)]" />
           </span>
-          <span className="hidden h-1.5 w-[148px] rounded-full bg-surface-raised-base sm:block" />
+          <span className="hidden h-1.5 w-[148px] rounded-full bg-[var(--dl-well-strong)] sm:block" />
           <span className="text-13-regular text-text-weaker">
             {language.t("disk.drive.reading")}
           </span>
         </div>
       ) : (
         <>
-          <span className="grid size-11 place-items-center rounded-full bg-surface-raised-base text-text-weak">
+          <span className="grid size-11 place-items-center rounded-xl bg-[var(--dl-well)] text-text-weak">
             <Icon name="folder" className="size-4" />
           </span>
-          <h2 className="text-14-medium mt-4 tracking-[-0.015em] text-text-strong">
+          <h2 className="mt-4 max-w-full text-[16px] font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] text-text-strong">
             {props.error
               ? language.t("disk.drive.readFailed")
               : language.t("disk.drive.none")}
@@ -41,7 +41,7 @@ export function DriveFallback(props: {
           </p>
           <Button
             data-disk-primary-action
-            className="mt-4 min-h-11 min-w-11"
+            className="mt-4 min-h-9 px-4 text-[13px]"
             variant="secondary"
             size="small"
             icon="folder-add-left"
@@ -110,10 +110,10 @@ export function IndexEmpty(props: {
   const filtered = props.kind !== "folder"
   return (
     <div className="flex min-h-full flex-col items-center justify-center px-8 py-8 text-center">
-      <span className="grid size-11 place-items-center rounded-full bg-surface-raised-base text-text-weak">
+      <span className="grid size-11 place-items-center rounded-xl bg-[var(--dl-well)] text-text-weak">
         <Icon name={copy.icon} className="size-4" />
       </span>
-      <h3 className="text-14-medium mt-4 tracking-[-0.015em] text-text-strong">
+      <h3 className="mt-4 max-w-full text-[16px] font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] text-text-strong">
         {props.title ?? copy.title}
       </h3>
       <p className="text-13-regular mt-1 max-w-[30ch] leading-relaxed text-text-weak">
@@ -121,7 +121,7 @@ export function IndexEmpty(props: {
       </p>
       {filtered ? (
         <Button
-          className="mt-4 min-h-11 min-w-11"
+          className="mt-4 min-h-9 px-4 text-[13px]"
           size="small"
           variant="secondary"
           onClick={props.onReset}
@@ -208,7 +208,7 @@ export function CenterOverlay(props: {
   const [amount, unit] = shown ? formatBytes(shown.size).split(" ") : []
   return (
     <div className="pointer-events-none absolute inset-0 grid place-items-center">
-      <div className="max-w-[min(13cqw,170px)] text-center @max-[399px]:max-w-[30cqw]">
+      <div className="max-w-[21cqmin] text-center">
         {shown ? (
           <motion.div
             key={shown.path}
@@ -222,14 +222,14 @@ export function CenterOverlay(props: {
                   : { duration: 0.12 }
             }
           >
-            <p className="text-[clamp(24px,4.6cqw,38px)] leading-none font-medium tracking-[-0.04em] whitespace-nowrap text-text-strong tabular-nums">
+            <p className="text-[clamp(12px,5.9cqmin,38px)] leading-none font-medium tracking-[-0.04em] whitespace-nowrap text-text-strong tabular-nums">
               {amount}
-              <span className="mt-1.5 block text-[15px] tracking-normal text-text-weak">
+              <span className="mt-[min(1cqmin,6px)] block text-[clamp(10px,3cqmin,15px)] tracking-normal text-text-weak">
                 {unit}
               </span>
             </p>
             {!!shown.scanIssues?.unreadableCount && (
-              <p className="mt-1 text-[11px] leading-tight text-text-weak">
+              <p className="mt-1 text-[11px] leading-tight text-text-weak @max-[410px]:hidden [@container(height<410px)]:hidden">
                 {language.t("disk.map.partial")}
               </p>
             )}

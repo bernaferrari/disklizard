@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "root": {
+      "type": "string"
+    },
+    "timestamp": {
+      "type": "string"
+    },
+    "accounting": {
+      "type": "string",
+      "enum": [
+        "physical",
+        "logical"
+      ]
+    },
+    "backend": {
+      "type": "string"
+    },
+    "totalBytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "coverage": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "partial"
+      ]
+    },
+    "unreadableCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "sharedStorageEvidence": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "partial",
+        "unavailable"
+      ]
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "command": {
+      "type": "string",
+      "enum": [
+        "overview",
+        "largest",
+        "artifacts",
+        "cleanup-plan",
+        "explain",
+        "snapshot",
+        "diff",
+        "open-review"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "isDir": {
+            "type": "boolean"
+          },
+          "modifiedAt": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "ecosystem": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "likely",
+              "ambiguous"
+            ]
+          },
+          "cleanup": {
+            "type": "string",
+            "enum": [
+              "eligible",
+              "review"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "restore": {
+            "type": "string"
+          },
+          "blocked": {
+            "type": "string"
+          },
+          "deltaBytes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "previousBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "suggestedCommands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "commandLine": {
+            "type": "string"
+          },
+          "sourcePath": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "tool": {
+            "type": "string"
+          },
+          "impact": {
+            "type": "string",
+            "enum": [
+              "prune-cache",
+              "uninstall-version",
+              "compact-database"
+            ]
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "commandLine",
+          "sourcePath",
+          "bytes",
+          "tool",
+          "impact"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "requiresReview": {
+      "type": "boolean"
+    },
+    "inventoryTruncated": {
+      "type": "boolean"
+    },
+    "skippedLinks": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "skippedDirectories": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "deltaBytes": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "previousTimestamp": {
+      "type": "string"
+    },
+    "reviewRequested": {
+      "type": "boolean"
+    },
+    "snapshotId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "root",
+    "timestamp",
+    "accounting",
+    "backend",
+    "totalBytes",
+    "coverage",
+    "unreadableCount",
+    "sharedStorageEvidence",
+    "truncated",
+    "command",
+    "items"
+  ],
+  "additionalProperties": false
+}

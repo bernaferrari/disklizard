@@ -1,0 +1,14 @@
+# DiskLizard
+
+> Local disk explorer with a read-only CLI, scoped stdio MCP tools, and optional desktop cleanup review.
+
+## Using DiskLizard
+- [Agent quickstart](https://github.com/bernaferrari/disklizard/blob/main/docs/agents.md)
+- [CLI and snapshots](https://github.com/bernaferrari/disklizard/blob/main/docs/cli.md)
+- [MCP setup](https://github.com/bernaferrari/disklizard/blob/main/docs/mcp.md)
+- [Agent skill](https://github.com/bernaferrari/disklizard/blob/main/skills/disklizard/SKILL.md)
+- [JSON schemas](https://github.com/bernaferrari/disklizard/tree/main/schemas)
+
+## Contributing
+- [Contributor guidance](https://github.com/bernaferrari/disklizard/blob/main/AGENTS.md)
+- [Architecture](https://github.com/bernaferrari/disklizard/blob/main/docs/architecture.md)

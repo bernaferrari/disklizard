@@ -40,6 +40,7 @@ export function createDiskLizardPlatform(updaterState: () => DiskLizardUpdaterSt
       getVolumeInfo: window.api.disklizard.getVolumeInfo ? (path) => window.api.disklizard.getVolumeInfo!(path) : undefined,
       revealVolume: window.api.disklizard.revealVolume ? (path) => window.api.disklizard.revealVolume!(path) : undefined,
       ejectVolume: window.api.disklizard.ejectVolume ? (path) => window.api.disklizard.ejectVolume!(path) : undefined,
+      onAgentReview: window.api.disklizard.onAgentReview,
       getHomePath: () => window.api.disklizard.getHomePath(),
       getDrives: () => window.api.disklizard.getDrives(),
       onDriveFacts: (cb) => window.api.disklizard.onDriveFacts(cb),
@@ -51,6 +52,9 @@ export function createDiskLizardPlatform(updaterState: () => DiskLizardUpdaterSt
       authorizeDeletePaths: (paths) => window.api.disklizard.authorizeDeletePaths(paths),
       checkDeleteAccess: (path) => window.api.disklizard.checkDeleteAccess(path),
       deletePath: (path, options) => window.api.disklizard.deletePath(path, options),
+      runMaintenanceCommand: window.api.disklizard.runMaintenanceCommand
+        ? (request) => window.api.disklizard.runMaintenanceCommand!(request)
+        : undefined,
       previewPath: (path) => window.api.disklizard.previewPath(path),
       systemPreviewPath: (path) => window.api.disklizard.systemPreviewPath(path),
       openPath: (path) => window.api.disklizard.openPath(path),

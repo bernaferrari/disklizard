@@ -14,7 +14,10 @@
     "format:check": "bun run --cwd packages/app format:check",
     "typecheck": "bun run --cwd packages/disklizard typecheck && bun run --cwd packages/app typecheck && bun run --cwd packages/desktop typecheck",
     "test:disklizard": "bun ./scripts/test-disklizard.ts",
-    "test": "echo 'do not run tests from root' && exit 1"
+    "test": "echo 'do not run tests from root' && exit 1",
+    "build:cli": "bun build --compile packages/disklizard/bin/disklizard.ts --outfile dist/disklizard",
+    "benchmark:agents": "bun scripts/benchmark-agents.ts",
+    "schemas": "bun packages/disklizard/scripts/agent-schemas.ts"
   },
   "workspaces": {
     "packages": [

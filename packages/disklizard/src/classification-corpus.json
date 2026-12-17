@@ -224,6 +224,69 @@
       "signatures": [],
       "parentMarkers": ["package.json"],
       "expected": { "kind": "dependencies", "ecosystem": "node", "confidence": "verified", "cleanup": "eligible" }
+    },
+    {
+      "name": "_npx",
+      "parent": ".npm",
+      "signatures": [],
+      "parentMarkers": [],
+      "expected": { "kind": "toolchain-cache", "ecosystem": "node", "confidence": "verified", "cleanup": "eligible" }
+    },
+    {
+      "name": "store",
+      "parent": "pnpm",
+      "signatures": [],
+      "parentMarkers": [],
+      "expected": { "kind": "toolchain-cache", "ecosystem": "node", "confidence": "verified", "cleanup": "eligible" }
+    },
+    {
+      "name": "uv",
+      "parent": ".cache",
+      "signatures": [],
+      "parentMarkers": [],
+      "expected": { "kind": "toolchain-cache", "ecosystem": "python", "confidence": "verified", "cleanup": "eligible" }
+    },
+    {
+      "name": "Homebrew",
+      "parent": "Caches",
+      "signatures": [],
+      "parentMarkers": [],
+      "expected": { "kind": "toolchain-cache", "ecosystem": "tooling", "confidence": "verified", "cleanup": "eligible" }
+    },
+    {
+      "name": "ms-playwright",
+      "parent": "Caches",
+      "signatures": [],
+      "parentMarkers": [],
+      "expected": { "kind": "toolchain-cache", "ecosystem": "web", "confidence": "likely", "cleanup": "review" }
+    },
+    {
+      "name": "jdks",
+      "parent": ".gradle",
+      "signatures": [],
+      "parentMarkers": [],
+      "expected": { "kind": "toolchain-cache", "ecosystem": "jvm", "confidence": "likely", "cleanup": "review" }
+    },
+    {
+      "name": "download",
+      "parent": "Toolbox",
+      "signatures": [],
+      "parentMarkers": [],
+      "expected": { "kind": "toolchain-cache", "ecosystem": "tooling", "confidence": "verified", "cleanup": "eligible" }
+    },
+    {
+      "name": "go-build",
+      "parent": "Caches",
+      "signatures": [],
+      "parentMarkers": [],
+      "expected": { "kind": "toolchain-cache", "ecosystem": "go", "confidence": "verified", "cleanup": "eligible" }
+    },
+    {
+      "name": "CocoaPods",
+      "parent": "Caches",
+      "signatures": [],
+      "parentMarkers": [],
+      "expected": { "kind": "toolchain-cache", "ecosystem": "apple", "confidence": "verified", "cleanup": "eligible" }
     }
   ]
 }

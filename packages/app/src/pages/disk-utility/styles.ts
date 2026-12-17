@@ -49,7 +49,10 @@ export const DISK_UTILITY_STYLES = `
   --dl-scan-tint: oklch(0.57 0.02 230);
   --dl-warning: oklch(0.7 0.16 70);
   --dl-danger: oklch(0.58 0.2 27);
-  --dl-sidebar: var(--background-base);
+  --dl-floating-shadow: 0 0 0 1px var(--dl-separator), 0 4px 10px rgb(0 0 0 / 0.05), 0 14px 36px rgb(0 0 0 / 0.11);
+  --dl-panel: #fff;
+  --dl-external: oklch(0.53 0.11 184);
+  --dl-sidebar: color-mix(in oklab, var(--background-base) 45%, white);
   --dl-tile-shell-mix: 24%;
   --dl-tile-fill-mix: 58%;
   --dl-tile-summary-mix: 50%;
@@ -77,6 +80,10 @@ export const DISK_UTILITY_STYLES = `
   --border: var(--dl-separator);
   --destructive: var(--dl-danger);
 
+  --dl-floating-shadow: 0 0 0 1px var(--dl-separator), 0 4px 12px rgb(0 0 0 / 0.12), 0 16px 38px rgb(0 0 0 / 0.24);
+  --dl-panel: oklch(0.303 0.009 270);
+  --dl-external: oklch(0.77 0.125 179);
+  --dl-sidebar: oklch(0.278 0.008 270);
   --dl-tile-shell-mix: 16%;
   --dl-tile-fill-mix: 40%;
   --dl-tile-summary-mix: 30%;
@@ -85,7 +92,7 @@ export const DISK_UTILITY_STYLES = `
   --dl-accent: oklch(0.64 0.17 256);
   --dl-danger: oklch(0.72 0.16 27);
   --dl-raised: oklch(0.41 0.009 270);
-  --dl-popover: oklch(0.3 0.009 270);
+  --dl-popover: oklch(0.322 0.009 270);
   --dl-separator: rgb(255 255 255 / 0.07);
   --dl-well: rgb(255 255 255 / 0.06);
   --dl-well-strong: rgb(255 255 255 / 0.11);

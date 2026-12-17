@@ -129,7 +129,7 @@ export function CleanupProtectionsResetDialog(props: {
         className="block w-full max-w-md gap-0 p-5 sm:max-w-md"
       >
         <div className="flex items-start gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklch,var(--dl-danger)_14%,transparent)] text-[var(--dl-danger)]">
+          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklch,var(--dl-danger)_14%,transparent)] text-[var(--dl-danger)]">
             <Icon name="shield" className="size-4" />
           </div>
           <div className="min-w-0 flex-1">
@@ -138,7 +138,7 @@ export function CleanupProtectionsResetDialog(props: {
             </p>
             <h2
               id="cleanup-reset-title"
-              className="text-18-medium mt-1 tracking-[-0.025em] text-text-strong"
+              className="mt-1 text-[18px] font-semibold tracking-[-0.025em] text-text-strong"
             >
               {language.t(
                 step === "review"
@@ -223,7 +223,7 @@ function CleanupNotes(props: { notes: (string | undefined)[] }) {
   const notes = props.notes.filter((note): note is string => !!note)
   if (!notes.length) return null
   return (
-    <ul className="mx-6 mb-5 space-y-2 rounded-lg bg-[var(--dl-well)] px-3.5 py-3 text-[12.5px] leading-[1.55] text-text-weak">
+    <ul className="mx-6 mb-5 max-h-[24dvh] space-y-2 overflow-y-auto rounded-xl bg-[var(--dl-well)] px-3.5 py-3 text-[12.5px] leading-[1.55] text-text-weak">
       {notes.map((note) => (
         <li key={note} className="flex gap-2.5">
           <Info
@@ -265,7 +265,7 @@ export function CollectionDialog(props: {
   onConfirm: () => void
 }) {
   const language = useLanguage()
-  const confirmRef = useRef<HTMLButtonElement | null>(null)
+  const cancelRef = useRef<HTMLButtonElement | null>(null)
   useEffect(() => {
     if (props.open) for (const node of props.items) props.onObserve?.(node)
   }, [props.open, props.items, props.onObserve])
@@ -310,8 +310,8 @@ export function CollectionDialog(props: {
         aria-labelledby="collection-title"
         aria-describedby="collection-description"
         showCloseButton={false}
-        initialFocus={confirmRef}
-        className="flex max-h-[min(720px,calc(100dvh-48px))] w-full max-w-[560px] flex-col gap-0 overflow-hidden p-0 sm:max-w-[560px]"
+        initialFocus={cancelRef}
+        className="flex max-h-[min(720px,calc(100dvh-48px))] w-[calc(100%-32px)] max-w-[620px] flex-col gap-0 overflow-hidden p-0 sm:max-w-[620px]"
       >
         <span className="sr-only" role="status">
           {copyFailedPath
@@ -412,8 +412,8 @@ export function CollectionDialog(props: {
                 name,
               })
               return (
-                <div className="group mx-2 flex h-full items-center gap-3 rounded-lg pr-1 pl-3 hover:bg-[var(--dl-row-hover)]">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--dl-well)] text-text-weak">
+                <div className="group mx-3 flex h-full items-center gap-3 rounded-xl pr-1 pl-3 hover:bg-[var(--dl-row-hover)]">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[color-mix(in_oklab,var(--dl-accent)_12%,transparent)] text-[var(--dl-accent)]">
                     {item.isDir ? (
                       <Folder
                         className="size-4"
@@ -435,13 +435,13 @@ export function CollectionDialog(props: {
                     <span className="block truncate text-[13.5px] leading-5 font-medium text-text-strong">
                       {identity.reviewTitle}
                     </span>
-                    <span className="block truncate text-[12px] leading-4 text-text-weak">
+                    <span className="block truncate text-[12.5px] leading-4 text-text-weak">
                       {locations.get(item.path) ??
                         abbreviateHomePath(item.path, props.homePath)}
                     </span>
                     {restriction ||
                     (access && access.state !== "not-checked") ? (
-                      <span className="block truncate text-[11px] text-text-weaker">
+                      <span className="block truncate text-[12px] text-text-weak">
                         {restriction ?? language.t(ACCESS_LABEL[access!.state])}
                       </span>
                     ) : null}
@@ -470,7 +470,7 @@ export function CollectionDialog(props: {
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          className="text-text-weaker hover:text-text-strong"
+                          className="size-8 text-text-weak hover:text-text-strong"
                           disabled={props.deleting}
                           aria-label={previewLabel}
                           title={previewLabel}
@@ -480,19 +480,19 @@ export function CollectionDialog(props: {
                               : props.onPreview(item)
                           }
                         >
-                          <Eye className="size-3.5" aria-hidden />
+                          <Eye className="size-4" aria-hidden />
                         </ShadcnButton>
                         <ShadcnButton
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          className="text-text-weaker hover:text-text-strong"
+                          className="size-8 text-text-weak hover:text-text-strong"
                           disabled={props.deleting}
                           aria-label={revealLabel}
                           title={revealLabel}
                           onClick={() => props.onReveal(item)}
                         >
-                          <FolderSearch className="size-3.5" aria-hidden />
+                          <FolderSearch className="size-4" aria-hidden />
                         </ShadcnButton>
                       </>
                     ) : null}
@@ -500,7 +500,7 @@ export function CollectionDialog(props: {
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      className="text-text-weaker hover:text-text-strong"
+                      className="size-8 text-text-weak hover:text-text-strong"
                       aria-label={copyLabel}
                       title={copyLabel}
                       onClick={() => {
@@ -527,9 +527,9 @@ export function CollectionDialog(props: {
                           aria-hidden
                         />
                       ) : copiedPath === item.path ? (
-                        <Check className="size-3.5" aria-hidden />
+                        <Check className="size-4" aria-hidden />
                       ) : (
-                        <Copy className="size-3.5" aria-hidden />
+                        <Copy className="size-4" aria-hidden />
                       )}
                     </ShadcnButton>
                   </span>
@@ -540,13 +540,13 @@ export function CollectionDialog(props: {
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    className="text-text-weaker hover:text-text-strong"
+                    className="size-8 text-text-weak hover:text-text-strong"
                     disabled={props.deleting}
                     aria-label={removeLabel}
                     title={removeLabel}
                     onClick={() => props.onRemove(item)}
                   >
-                    <X className="size-3.5" aria-hidden />
+                    <X className="size-4" aria-hidden />
                   </ShadcnButton>
                 </div>
               )
@@ -572,7 +572,8 @@ export function CollectionDialog(props: {
           ) : null}
           <ShadcnButton
             type="button"
-            variant="ghost"
+            ref={cancelRef}
+            variant="secondary"
             size="lg"
             className="px-3.5"
             disabled={props.deleting}
@@ -581,7 +582,6 @@ export function CollectionDialog(props: {
             {language.t("disk.common.cancel")}
           </ShadcnButton>
           <ShadcnButton
-            ref={confirmRef}
             type="button"
             variant="destructive"
             size="lg"
@@ -652,7 +652,7 @@ export function ReclaimDrawer(props: {
       >
         <div className="shrink-0 border-b border-[var(--dl-separator)] px-5 pt-5 pb-5">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--dl-well)] text-text-weak">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--dl-well)] text-text-weak">
               <Icon name="shield" className="size-4.5" />
             </span>
             <div className="min-w-0 flex-1">
@@ -694,7 +694,7 @@ export function ReclaimDrawer(props: {
                   <span
                     className={`mb-0.5 size-2 rounded-full ${SAFETY_ACCENT[row.bucket.safety].dot}`}
                   />
-                  <h3 className="text-13-semibold tracking-[0.14em] text-text-weak uppercase">
+                  <h3 className="text-[14px] font-semibold text-text-strong">
                     {language.t(SAFETY_LABEL[row.bucket.safety])}
                   </h3>
                   <span className="text-13-semibold ml-auto text-text-strong tabular-nums">
@@ -719,11 +719,11 @@ export function ReclaimDrawer(props: {
                   />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-12-semibold truncate text-text-strong">
+                  <p className="truncate text-[13.5px] font-medium text-text-strong">
                     {row.item.node.name}
                   </p>
                   <p
-                    className="mt-0.5 truncate font-mono text-[11px] text-text-weak"
+                    className="mt-0.5 truncate text-[12.5px] text-text-weak"
                     title={
                       row.item.recognition.hint
                         ? language.t(row.item.recognition.hint)
@@ -824,7 +824,7 @@ export function DeleteConfirmDialog(props: {
   onConfirm: () => void
 }) {
   const language = useLanguage()
-  const confirmRef = useRef<HTMLButtonElement | null>(null)
+  const cancelRef = useRef<HTMLButtonElement | null>(null)
   const trash = { trash: props.trashName }
   return (
     <Dialog
@@ -838,8 +838,8 @@ export function DeleteConfirmDialog(props: {
         aria-labelledby="delete-title"
         aria-describedby="delete-description"
         showCloseButton={false}
-        initialFocus={confirmRef}
-        className="block w-full max-w-[460px] gap-0 overflow-hidden p-0 sm:max-w-[460px]"
+        initialFocus={cancelRef}
+        className="block max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[480px] gap-0 overflow-y-auto p-0 sm:max-w-[480px]"
       >
         <div className="px-6 pt-6 pb-5">
           <DialogTitle id="delete-title">
@@ -858,7 +858,7 @@ export function DeleteConfirmDialog(props: {
           </p>
         </div>
         <div className="mx-6 mb-5 flex items-center gap-3 rounded-xl bg-[var(--dl-well)] px-3.5 py-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--dl-well-strong)] text-text-weak">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--dl-accent)_13%,transparent)] text-[var(--dl-accent)]">
             {props.node.isDir ? (
               <Folder className="size-4" strokeWidth={1.75} aria-hidden />
             ) : (
@@ -866,11 +866,11 @@ export function DeleteConfirmDialog(props: {
             )}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13.5px] leading-5 font-medium text-text-strong">
+            <p className="text-[14px] leading-5 font-medium [overflow-wrap:anywhere] text-text-strong">
               {itemIdentity(props.node).reviewTitle}
             </p>
             <p
-              className="truncate text-[12px] leading-4 text-text-weak select-text"
+              className="mt-0.5 text-[12.5px] leading-[18px] [overflow-wrap:anywhere] text-text-weak select-text"
               title={props.node.path}
             >
               {abbreviateHomePath(props.node.path, props.homePath)}
@@ -897,7 +897,8 @@ export function DeleteConfirmDialog(props: {
         <DialogFooter className="flex-row justify-end gap-2 border-t border-[var(--dl-separator)] px-6 py-4">
           <ShadcnButton
             type="button"
-            variant="ghost"
+            ref={cancelRef}
+            variant="secondary"
             size="lg"
             className="px-3.5"
             disabled={props.deleting}
@@ -906,7 +907,6 @@ export function DeleteConfirmDialog(props: {
             {language.t("disk.common.cancel")}
           </ShadcnButton>
           <ShadcnButton
-            ref={confirmRef}
             type="button"
             variant="destructive"
             size="lg"

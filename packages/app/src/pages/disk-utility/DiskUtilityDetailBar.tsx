@@ -96,7 +96,7 @@ export function DetailBar(props: {
   const name = diskNodeDisplayName(props.node)
 
   return (
-    <div className="flex h-12 min-w-0 items-center gap-1 rounded-full bg-[var(--dl-popover)] py-1.5 pr-1.5 pl-4 shadow-[0_0_0_0.5px_rgb(255_255_255/0.06),0_8px_28px_rgb(0_0_0/0.28)]">
+    <div className="flex h-12 min-w-0 items-center gap-1 rounded-xl bg-[var(--dl-popover)] py-1.5 pr-1.5 pl-4 shadow-[var(--dl-floating-shadow)]">
       <span
         className={cn(
           "mr-1 size-2.5 shrink-0 rounded-full",
@@ -144,14 +144,16 @@ export function DetailBar(props: {
           side="top"
           align="end"
           sideOffset={10}
-          className="w-[min(420px,calc(100vw-32px))] gap-0 rounded-xl border-0 bg-[var(--dl-popover)] p-4 text-text-base shadow-[0_0_0_0.5px_rgb(255_255_255/0.08),0_18px_48px_rgb(0_0_0/0.35)]"
+          className="w-[min(420px,calc(100vw-32px))] gap-0 rounded-2xl border border-[var(--dl-separator)] bg-[var(--dl-popover)] p-5 text-text-base shadow-[var(--dl-floating-shadow)]"
         >
-          <p className="text-[13px] font-semibold text-text-strong">{name}</p>
-          <p className="mt-1 font-mono text-[11px] leading-relaxed break-all text-text-weak">
+          <p className="text-[16px] font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] text-text-strong">
+            {name}
+          </p>
+          <p className="mt-1 text-[13px] leading-5 [overflow-wrap:anywhere] text-text-weak select-text">
             {props.node.path}
           </p>
           {developerContext ? (
-            <p className="mt-3 text-[12px] text-text-weak">
+            <p className="mt-3 text-[13px] text-text-weak">
               {developerContext.scope} · {developerContext.disposition}
             </p>
           ) : null}
@@ -160,7 +162,7 @@ export function DetailBar(props: {
               {language.t(rec.hint)}
             </p>
           ) : null}
-          <p className="mt-3 text-[12px] text-text-weak">
+          <p className="mt-3 text-[13px] text-text-weak">
             {props.node.modifiedAt
               ? language.t("disk.developer.observedChange", {
                   date: new Date(props.node.modifiedAt).toLocaleString(),

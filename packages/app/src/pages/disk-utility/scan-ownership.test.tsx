@@ -315,3 +315,112 @@ test("saving and removing the current scan updates both the toolbar and the loca
     await act(async () => root.unmount())
   }
 })
+
+test("agent review rescans and selects only requested verified items without authorizing Trash", async () => {
+  const artifact = {
+    name: "node_modules",
+    path: "/work/node_modules",
+    size: 10,
+    isDir: true,
+    inventoryOnly: true,
+    ecosystem: "node",
+    kind: "dependencies",
+    cleanup: "eligible",
+    confidence: "verified",
+    evidence: ["parent:package.json"],
+  } as const
+  const tree: DiskScanNode = {
+    name: "work",
+    path: "/work",
+    size: 30,
+    isDir: true,
+    ext: "",
+    children: ["node_modules", "build", "target"].map((name) => ({
+      name,
+      path: "/work/" + name,
+      size: 10,
+      isDir: true,
+      ext: "",
+      children: [],
+    })),
+    developerArtifactInventory: {
+      items: [
+        { ...artifact, evidence: [...artifact.evidence] },
+        {
+          ...artifact,
+          evidence: [],
+          name: "build",
+          path: "/work/build",
+          cleanup: "review",
+          confidence: "ambiguous",
+        },
+        { ...artifact, evidence: [], name: "target", path: "/work/target" },
+      ],
+      status: {
+        state: "complete",
+        maxItems: 2000,
+        scannedDirectories: 4,
+        matchedDirectories: 3,
+        truncated: false,
+        unreadableCount: 0,
+        unreadableSamplePaths: [],
+        skippedSymlinkCount: 0,
+        skippedSymlinkSamplePaths: [],
+        excludedCount: 0,
+        excludedSamplePaths: [],
+      },
+    },
+  }
+  let request!: (input: { root: string; paths: string[] }) => void
+  let current!: ReturnType<typeof useDiskUtilityWorkspace>
+  let fresh = false
+  let authorized = false
+  function Workspace() {
+    current = useDiskUtilityWorkspace()
+    return null
+  }
+  const root = createRoot(document.createElement("div"))
+  try {
+    await act(async () =>
+      root.render(
+        <DiskLizardRuntime
+          platform={{
+            platform: "desktop",
+            os: "macos",
+            diskUtility: {
+              ...diskUtilityFixture,
+              onAgentReview: (cb) => {
+                request = cb
+                return () => {}
+              },
+              scanPath: async (_, options) => {
+                fresh = !!options?.forceFresh
+                return tree
+              },
+              authorizeDeletePaths: async () => {
+                authorized = true
+                throw Error("Unexpected authorization")
+              },
+            },
+          }}
+        >
+          <Workspace />
+        </DiskLizardRuntime>
+      )
+    )
+    await act(async () =>
+      request({
+        root: "/work",
+        paths: [artifact.path, "/work/build", "/work/gone"],
+      })
+    )
+    expect(fresh).toBe(true)
+    expect(current.dialogs.collection.map((item) => item.path)).toEqual([
+      artifact.path,
+    ])
+    expect(current.dialogs.collectionSurface.mounted).toBe(true)
+    expect(authorized).toBe(false)
+  } finally {
+    await act(async () => root.unmount())
+  }
+})

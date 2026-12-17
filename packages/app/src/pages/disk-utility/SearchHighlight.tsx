@@ -15,7 +15,7 @@ export function SearchHighlight(props: { text: string; query: string }) {
     pieces.push(
       <mark
         key={match}
-        className="rounded-sm bg-[color-mix(in_oklch,var(--dl-accent-strong)_18%,transparent)] text-inherit"
+        className="rounded-sm bg-[color-mix(in_oklch,var(--dl-accent)_24%,transparent)] font-medium text-text-strong"
       >
         {props.text.slice(match, match + needle.length)}
       </mark>

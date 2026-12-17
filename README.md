@@ -25,6 +25,21 @@ DiskLizard is a desktop disk explorer for macOS, Windows, and Linux. Scan a driv
 
 *Screenshots use the browser demo with sample data and follow your light or dark theme. Click an image to view it at full size.*
 
+## Use with AI
+
+Ask an agent to explain storage growth, find large developer artifacts or prepare a cleanup review. After installing dependencies, try these commands from the checkout.
+
+```sh
+bun disklizard overview ~/Projects --limit 5
+bun disklizard cleanup-plan ~/Projects
+bun run build:cli
+./dist/disklizard docs mcp
+```
+
+The standalone CLI runs without Bun. Download the matching CLI artifact from a successful [verification run](https://github.com/bernaferrari/disklizard/actions/workflows/verify.yml) once available, or build locally. On Unix, restore the executable bit with `chmod +x disklizard` after extracting. The CLI and local MCP server never move files to Trash. Optional desktop review requires a configured app executable.
+
+[Agent quickstart](docs/agents.md) · [Installable skill](skills/disklizard/SKILL.md) · [CLI](docs/cli.md) · [MCP setup](docs/mcp.md) · [JSON schemas](schemas/)
+
 ## Run locally
 
 You need [Bun](https://bun.sh/) 1.3+, a [Rust toolchain](https://rustup.rs/), and your platform's native build tools.

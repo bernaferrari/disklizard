@@ -473,6 +473,115 @@ pub(crate) fn classify(
             &[],
             &[],
         )),
+        "caches" if parent_name.as_deref() == Some(".t3") => Some(verified(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Agent,
+            &name,
+            &[],
+            &[],
+        )),
+        "_npx" if parent_name.as_deref() == Some(".npm") => Some(verified(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Node,
+            &name,
+            &[],
+            &[],
+        )),
+        "store" if parent_name.as_deref() == Some("pnpm") => Some(verified(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Node,
+            &name,
+            &[],
+            &[],
+        )),
+        "uv" if parent_name.as_deref() == Some(".cache") => Some(verified(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Python,
+            &name,
+            &[],
+            &[],
+        )),
+        "homebrew" if parent_name.as_deref() == Some("caches") => Some(verified(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Tooling,
+            &name,
+            &[],
+            &[],
+        )),
+        "electron" if parent_name.as_deref() == Some("caches") => Some(verified(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Node,
+            &name,
+            &[],
+            &[],
+        )),
+        "ms-playwright" if parent_name.as_deref() == Some("caches") => Some(likely(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Web,
+            &name,
+            &[],
+            &[],
+        )),
+        "puppeteer" if parent_name.as_deref() == Some(".cache") => Some(likely(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Web,
+            &name,
+            &[],
+            &[],
+        )),
+        "jdks" if parent_name.as_deref() == Some(".gradle") => Some(likely(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Jvm,
+            &name,
+            &[],
+            &[],
+        )),
+        "nodejs" | "binaryen" if parent_name.as_deref() == Some(".gradle") => Some(verified(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Jvm,
+            &name,
+            &[],
+            &[],
+        )),
+        "update-cache" if parent_name.as_deref() == Some(".superconductor") => Some(verified(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Agent,
+            &name,
+            &[],
+            &[],
+        )),
+        "download" if parent_name.as_deref() == Some("toolbox") => Some(verified(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Tooling,
+            &name,
+            &[],
+            &[],
+        )),
+        "go-build" if matches!(parent_name.as_deref(), Some("caches") | Some(".cache")) => {
+            Some(verified(
+                DeveloperArtifactKind::ToolchainCache,
+                DeveloperArtifactEcosystem::Go,
+                &name,
+                &[],
+                &[],
+            ))
+        }
+        "pip" if matches!(parent_name.as_deref(), Some("caches") | Some(".cache")) => {
+            Some(verified(
+                DeveloperArtifactKind::ToolchainCache,
+                DeveloperArtifactEcosystem::Python,
+                &name,
+                &[],
+                &[],
+            ))
+        }
+        "cocoapods" if parent_name.as_deref() == Some("caches") => Some(verified(
+            DeveloperArtifactKind::ToolchainCache,
+            DeveloperArtifactEcosystem::Apple,
+            &name,
+            &[],
+            &[],
+        )),
         // Identity is not recoverability: a Maven local repository also
         // holds locally built and manually installed artifacts that no
         // remote can re-download, so it stays review-only without

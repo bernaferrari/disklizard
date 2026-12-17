@@ -70,10 +70,12 @@ export function CollectionDropTarget(props: {
       className={cn(
         "flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-xl p-1.5 transition-[background-color,box-shadow] duration-200",
         // Idle, it is a drop well with a hint, not a button.
-        !dragging && !hasItems && !compact && "pr-3.5",
-        !dragging && !hasItems && "bg-[var(--dl-well)]",
+        !dragging && !hasItems && !compact && "w-fit pr-3.5",
+        !dragging &&
+          !hasItems &&
+          "border border-[var(--dl-separator)] bg-[var(--dl-panel)]",
         (dragging || hasItems) &&
-          "bg-[var(--dl-popover)] shadow-[0_0_0_0.5px_rgb(255_255_255/0.06),0_8px_28px_rgb(0_0_0/0.28)]",
+          "bg-[var(--dl-popover)] shadow-[var(--dl-floating-shadow)]",
         props.active &&
           !refused &&
           "shadow-[0_0_0_2px_var(--dl-accent),0_8px_28px_rgb(0_0_0/0.28)]"

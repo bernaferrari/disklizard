@@ -149,6 +149,9 @@ export type DiskUtilityAPI = {
   ): Promise<{ icon?: string; canEject: boolean } | null>
   revealVolume?(path: string): Promise<boolean>
   ejectVolume?(path: string): Promise<boolean>
+  onAgentReview?(
+    cb: (request: { root: string; paths: string[] }) => void
+  ): () => void
   getHomePath?(): Promise<string>
   getDrives(): Promise<DiskDriveInfo[]>
   onDriveFacts(cb: (update: DiskDriveFactsUpdate) => void): () => void
@@ -181,6 +184,30 @@ export type DiskUtilityAPI = {
   ): Promise<DiskDeleteAuthorizationOutcome[]>
   checkDeleteAccess?(path: string): Promise<DiskPathAccess>
   deletePath(path: string, options: DiskDeleteOptions): Promise<{ ok: true }>
+  runMaintenanceCommand?(request: {
+    id:
+      | "pnpm-store-prune"
+      | "npm-cache-clean"
+      | "uv-cache-prune"
+      | "brew-cleanup"
+      | "yarn-cache-clean"
+      | "bun-pm-cache-rm"
+      | "go-clean-cache"
+      | "pip-cache-purge"
+      | "pod-cache-clean"
+      | "xcrun-simctl-delete-unavailable"
+      | "rustup-toolchain-uninstall"
+      | "sqlite-vacuum"
+    target?: string
+  }): Promise<{
+    ok: boolean
+    id: string
+    commandLine: string
+    exitCode: number | null
+    stdout: string
+    stderr: string
+    durationMs: number
+  }>
   previewPath(path: string): Promise<DiskFilePreview>
   systemPreviewPath(path: string): Promise<void>
   openPath(path: string): Promise<void>

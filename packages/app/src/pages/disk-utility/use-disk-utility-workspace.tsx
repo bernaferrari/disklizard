@@ -15,6 +15,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react"
+import { analyzeCleanupInsights } from "@disklizard/core/browser"
 import { buildCleanupSummary } from "./cleanup-summary"
 import { createExplorerKeyboard } from "./explorer-keyboard"
 import { useForegroundScan } from "./use-foreground-scan"
@@ -72,7 +73,6 @@ import {
   type DiskEntrySortDirection,
   type DiskEntrySortKey,
 } from "./entry-view"
-import { truncatePath } from "./format"
 import { abbreviateHomePath, itemIdentity } from "./item-identity"
 import {
   clampedListIndex,
@@ -631,6 +631,13 @@ export function useDiskUtilityWorkspace() {
     onModeChange: () => setHoveredPath(null),
     onKeyboardFocus: (mode) => restoreKeyboardViewFocus(mode),
   })
+  const cleanupInsights = useMemo(
+    () =>
+      physicalCloneAccountingUncertain || indexFilter.lens === "all"
+        ? { items: [], commands: [] }
+        : analyzeCleanupInsights(treeRoot),
+    [treeRoot, indexFilter.lens, physicalCloneAccountingUncertain]
+  )
   const cleanupSummary = useMemo(
     () =>
       buildCleanupSummary({
@@ -639,6 +646,8 @@ export function useDiskUtilityWorkspace() {
           physicalCloneAccountingUncertain || indexFilter.lens === "all"
             ? []
             : investigation.recommendations().buckets,
+        insights: cleanupInsights.items,
+        commands: cleanupInsights.commands,
         os: platform.os,
         canModify: canModifyNode,
         isEligible: isSmartCleanupEligible,
@@ -652,6 +661,7 @@ export function useDiskUtilityWorkspace() {
       developerItems,
       indexFilter.lens,
       investigation,
+      cleanupInsights,
       physicalCloneAccountingUncertain,
       treeRoot,
       platform.os,
@@ -923,12 +933,17 @@ export function useDiskUtilityWorkspace() {
     scanMode,
   })
 
+  const [agentReview, setAgentReview] = useState<{
+    sessionID: string
+    paths: string[]
+  }>()
   async function startScan(
     path: string,
     label: string,
     drive?: DiskDriveInfo,
     preserveCurrent = true,
-    forceFresh = false
+    forceFresh = false,
+    reviewPaths?: string[]
   ) {
     const api = disk
     if (!api) return
@@ -1005,6 +1020,7 @@ export function useDiskUtilityWorkspace() {
       })
       if (!session.isCurrent() || !scannedTree) return // superseded or cancelled
       if (live.current.scanSession.foregroundID !== sessionID) return // viewport moved to another scan
+      if (reviewPaths) setAgentReview({ sessionID, paths: reviewPaths })
       scanHistory.seed(sessionID, scannedTree)
       const tree = includeHiddenSpace(asBrowseableRoot(scannedTree), drive)
       tree._label = label
@@ -1387,6 +1403,11 @@ export function useDiskUtilityWorkspace() {
     if (nextIndex >= 0) {
       setFocusIdx(nextIndex)
       scrollIndexIntoViewRef.current?.(nextIndex)
+    } else if (value.trim()) {
+      // A new search must not leave actions targeting a previous result.
+      setSelectedPath(undefined)
+      setFocusIdx(0)
+      scrollIndexIntoViewRef.current?.(0)
     }
   }
 
@@ -1903,7 +1924,7 @@ export function useDiskUtilityWorkspace() {
       return undefined
     const parent = node.path.replace(/[\\/][^\\/]+$/, "")
 
-    return truncatePath(abbreviateHomePath(parent || "/", homePath), 80)
+    return abbreviateHomePath(parent || "/", homePath)
   }
 
   function canDragNode(node: DiskScanNode) {
@@ -2199,6 +2220,16 @@ export function useDiskUtilityWorkspace() {
     openFocused,
   })
   const liveValues = {
+    receiveReview: ({ root, paths }: { root: string; paths: string[] }) => {
+      if (scanning || activeDialog || deleting || collection.length) {
+        showToast({
+          variant: "default",
+          title: language.t("disk.toast.reviewBusy"),
+        })
+        return
+      }
+      void startScan(root, root, undefined, true, true, paths)
+    },
     view,
     scanMode,
     morphing,
@@ -2234,6 +2265,57 @@ export function useDiskUtilityWorkspace() {
   }
   const live = useRef(liveValues)
   live.current = liveValues
+  useEffect(
+    () =>
+      disk?.onAgentReview?.((request) => live.current.receiveReview(request)),
+    [disk]
+  )
+  useEffect(() => {
+    if (!agentReview || scanning || cleanupLocksStatus === "loading") return
+    setAgentReview(undefined)
+    if (
+      !treeRoot ||
+      scanSession.activeID !== agentReview.sessionID ||
+      collection.length ||
+      activeDialog
+    )
+      return
+    const requested = new Set(agentReview.paths)
+    const nodes = (treeRoot.developerArtifactInventory?.items ?? [])
+      .filter(
+        (item) =>
+          requested.has(item.path) &&
+          item.cleanup === "eligible" &&
+          item.confidence === "verified"
+      )
+      .map((item) =>
+        developerInventoryCollectionNodeForPath(
+          treeRoot,
+          item.path,
+          platform.os
+        )
+      )
+      .filter(
+        (node): node is DiskScanNode =>
+          !!node && !inventoryDeletionNeedsRescan(node) && canModifyNode(node)
+      )
+    if (nodes.length) {
+      collectNodes(nodes)
+      collectionSurface.open()
+    } else {
+      showToast({
+        variant: "default",
+        title: language.t("disk.toast.reviewEmpty"),
+      })
+    }
+  }, [
+    agentReview,
+    scanning,
+    cleanupLocksStatus,
+    treeRoot,
+    scanSession.activeID,
+  ])
+
   // Named once so JSX conditionals never rely on control-flow narrowing of
   // `scanMode` / `platform.os` inside a branch that already constrained them.
   const showNativeAppMenu = platform.os !== "macos"
@@ -2505,7 +2587,6 @@ export function useDiskUtilityWorkspace() {
       selectEntry,
       setFocusIdx,
       handleEntryKeyDown,
-      setQuery,
       showVolumeCapacity,
       physicalCloneAccountingWarning,
       scanDrive,

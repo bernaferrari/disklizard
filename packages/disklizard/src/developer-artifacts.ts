@@ -298,6 +298,50 @@ export function classifyDeveloperArtifact(
       return review("build-output", name)
     case "caches":
       if (parentName === ".gradle") return verified("toolchain-cache", "jvm", name)
+      if (parentName === ".t3") return verified("toolchain-cache", "agent", name)
+      return undefined
+    case "_npx":
+      if (parentName === ".npm") return verified("toolchain-cache", "node", name)
+      return undefined
+    case "store":
+      if (parentName === "pnpm") return verified("toolchain-cache", "node", name)
+      return undefined
+    case "uv":
+      if (parentName === ".cache") return verified("toolchain-cache", "python", name)
+      return undefined
+    case "homebrew":
+      if (parentName === "caches") return verified("toolchain-cache", "tooling", name)
+      return undefined
+    case "electron":
+      if (parentName === "caches") return verified("toolchain-cache", "node", name)
+      return undefined
+    case "ms-playwright":
+      if (parentName === "caches") return likely("toolchain-cache", "web", name)
+      return undefined
+    case "puppeteer":
+      if (parentName === ".cache") return likely("toolchain-cache", "web", name)
+      return undefined
+    case "jdks":
+      if (parentName === ".gradle") return likely("toolchain-cache", "jvm", name)
+      return undefined
+    case "nodejs":
+    case "binaryen":
+      if (parentName === ".gradle") return verified("toolchain-cache", "jvm", name)
+      return undefined
+    case "update-cache":
+      if (parentName === ".superconductor") return verified("toolchain-cache", "agent", name)
+      return undefined
+    case "download":
+      if (parentName === "toolbox") return verified("toolchain-cache", "tooling", name)
+      return undefined
+    case "go-build":
+      if (parentName === "caches" || parentName === ".cache") return verified("toolchain-cache", "go", name)
+      return undefined
+    case "pip":
+      if (parentName === "caches" || parentName === ".cache") return verified("toolchain-cache", "python", name)
+      return undefined
+    case "cocoapods":
+      if (parentName === "caches") return verified("toolchain-cache", "apple", name)
       return undefined
     case "repository":
       // Identity is not recoverability: a Maven local repository also holds

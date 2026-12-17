@@ -138,7 +138,11 @@ export function DiskWorkspaceHeader({
           }}
         />
       )}
-      {view === "drives" ? <div className="flex-1" /> : null}
+      {view === "drives" ? (
+        <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 text-[14px] font-semibold tracking-[-0.01em] text-text-base select-none">
+          {language.t("disk.brand")}
+        </span>
+      ) : null}
       {view === "scan" && (!scanning || !!focusedScan) ? (
         <div
           className="flex shrink-0 items-center gap-2 pl-2"

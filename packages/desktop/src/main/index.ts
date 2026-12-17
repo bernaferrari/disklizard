@@ -1,3 +1,4 @@
+import { queueReview } from "./agent-review"
 import { app } from "electron"
 import contextMenu from "electron-context-menu"
 import { homedir } from "node:os"
@@ -57,11 +58,16 @@ async function main() {
     return
   }
 
-  app.on("second-instance", () => {
+  queueReview(process.argv)
+  app.on("second-instance", (_event, argv) => {
+    const requested = queueReview(argv)
     const win = getLastFocusedWindow()
     if (win) {
+      if (requested) win.webContents.send("disklizard:review-ready")
       win.show()
       win.focus()
+    } else if (requested && app.isReady()) {
+      restoreMainWindows()
     }
   })
 

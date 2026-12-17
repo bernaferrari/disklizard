@@ -1,7 +1,7 @@
 import { useRef } from "react"
 import { Button } from "@/components/dl/button"
 import { DropdownMenu } from "@/components/dl/dropdown-menu"
-import { Icon } from "@/components/dl/icon"
+import { ArrowDownUp, Check, Search, X } from "lucide-react"
 import {
   diskEntrySortDirection,
   diskEntrySortKey,
@@ -30,14 +30,14 @@ export function DiskUtilitySearchTools(props: {
   const inputRef = useRef<HTMLInputElement>(null)
   return (
     <div
-      className={`flex shrink-0 items-center gap-2 ${props.compact ? "pb-1.5" : "px-4 pt-1 pb-3"}`}
+      className={`flex shrink-0 items-center gap-2 ${props.compact ? "" : "px-4 pt-1 pb-3"}`}
     >
       <div
-        className={`relative flex min-w-0 flex-1 items-center rounded-[7px] bg-background-base shadow-[inset_0_0_0_1px_var(--border-weaker-base)] focus-within:ring-2 focus-within:ring-text-weak ${props.compact ? "h-8 pointer-coarse:h-11" : "h-11"}`}
+        className={`relative flex min-w-0 flex-1 items-center rounded-[10px] bg-[var(--dl-panel)] shadow-[inset_0_0_0_1px_var(--dl-separator)] focus-within:ring-2 focus-within:ring-[var(--dl-focus)] ${props.compact ? "h-9 pointer-coarse:h-11" : "h-11"}`}
       >
-        <Icon
-          name="magnifying-glass"
-          className="text-icon-weak pointer-events-none absolute left-2.5 size-4"
+        <Search
+          strokeWidth={1.8}
+          className="pointer-events-none absolute left-2.5 size-4 text-text-weak"
           aria-hidden
         />
         <label className="sr-only" htmlFor="disklizard-scan-search">
@@ -58,7 +58,7 @@ export function DiskUtilitySearchTools(props: {
             event.stopPropagation()
             props.onDismiss()
           }}
-          className="dl-search-input size-full min-w-0 bg-transparent pr-9 pl-8 text-base text-text-strong outline-none placeholder:text-text-weaker pointer-coarse:pr-12 pointer-fine:text-[13px]"
+          className="dl-search-input size-full min-w-0 bg-transparent pr-8 pl-9 text-base text-text-strong outline-none placeholder:text-text-weaker pointer-coarse:pr-12 pointer-fine:text-[13px]"
         />
         {props.query ? (
           <button
@@ -70,7 +70,7 @@ export function DiskUtilitySearchTools(props: {
               inputRef.current?.focus()
             }}
           >
-            <Icon name="close-small" className="size-4" />
+            <X className="size-4" aria-hidden />
           </button>
         ) : null}
       </div>
@@ -82,13 +82,13 @@ export function DiskUtilitySearchTools(props: {
             size="small"
             className={
               props.compact
-                ? "min-h-8 min-w-8 gap-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                ? "min-h-9 min-w-9 gap-2 rounded-[10px] border-[var(--dl-separator)] bg-[var(--dl-panel)] pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 : "min-h-11 min-w-11 gap-2"
             }
-            icon="sliders"
             aria-label={language.t("disk.sort.group")}
             title={`${language.t(`disk.sort.key.${props.sortKey}`)} · ${language.t(`disk.sort.direction.${props.sortDirection}`)}`}
           >
+            <ArrowDownUp className="size-4 text-text-weak" aria-hidden />
             <span className="text-12-medium hidden text-text-weak @min-[420px]:inline">
               {props.sortKey === "size"
                 ? language.t(
@@ -125,7 +125,7 @@ export function DiskUtilitySearchTools(props: {
                         {language.t(`disk.sort.key.${key}`)}
                       </DropdownMenu.ItemLabel>
                       <DropdownMenu.ItemIndicator>
-                        <Icon name="check" />
+                        <Check className="size-4" aria-hidden />
                       </DropdownMenu.ItemIndicator>
                     </DropdownMenu.RadioItem>
                   ))}
@@ -148,7 +148,7 @@ export function DiskUtilitySearchTools(props: {
                           {language.t(`disk.developer.group.${value}`)}
                         </DropdownMenu.ItemLabel>
                         <DropdownMenu.ItemIndicator>
-                          <Icon name="check" />
+                          <Check className="size-4" aria-hidden />
                         </DropdownMenu.ItemIndicator>
                       </DropdownMenu.RadioItem>
                     ))}
@@ -169,7 +169,7 @@ export function DiskUtilitySearchTools(props: {
                       {language.t(`disk.sort.direction.${direction}`)}
                     </DropdownMenu.ItemLabel>
                     <DropdownMenu.ItemIndicator>
-                      <Icon name="check" />
+                      <Check className="size-4" aria-hidden />
                     </DropdownMenu.ItemIndicator>
                   </DropdownMenu.RadioItem>
                 ))}

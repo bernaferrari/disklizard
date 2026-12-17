@@ -36,3 +36,17 @@ export {
   normalizeDeveloperArtifactInventoryOptions,
   type DeveloperArtifactClassification,
 } from "./developer-artifacts"
+export {
+  DEFAULT_SQLITE_MIN_BYTES,
+  DEFAULT_SQLITE_VACUUM_MIN_BYTES,
+  analyzeCleanupInsights,
+  maintenanceCommandForPath,
+  maintenanceCommandsForPaths,
+  type CleanupInsight,
+  type CleanupInsightKind,
+  type CleanupInsightsOptions,
+  type CleanupInsightsReport,
+  type MaintenanceCommandId,
+  type MaintenanceCommandRequest,
+  type MaintenanceCommandSuggestion,
+} from "./cleanup-insights"

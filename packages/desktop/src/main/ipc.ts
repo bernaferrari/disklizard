@@ -1,3 +1,4 @@
+import { takeReview } from "./agent-review"
 import log from "electron-log/main.js"
 import { execFile, spawn } from "node:child_process"
 import { access, stat } from "node:fs/promises"
@@ -16,6 +17,7 @@ import { DiskDeletionHistory, trashWithHistory } from "./disk-deletion-history"
 import { DiskDeleteAuthorizationManager } from "./disk-delete-authorization"
 import { runGuardedDiskDelete, type DiskDeleteOptions } from "./disk-delete-precondition"
 import { quickLookCommand, readDiskPreview } from "./disk-preview"
+import { runMaintenanceCommand } from "./maintenance-commands"
 import { publishDriveFacts } from "./disk-drive-facts"
 import { assertSafeDeletionPath, getDriveFacts, getDrives, mountExclusions, scanPath, stopNativeScans } from "./disk-scanner"
 import type { ScanOptions, ScanProgress } from "./disk-scanner"
@@ -410,6 +412,19 @@ export function registerIpcHandlers(deps: Deps) {
     })
   })
 
+  handle("disklizard:take-review", async () => {
+    const request = takeReview()
+    if (!request) return
+    const { response } = await dialog.showMessageBox({
+      type: "question",
+      message: nativeT("desktop.review.ask"),
+      detail: request.root + "\n" + nativeT("desktop.review.detail"),
+      buttons: [nativeT("desktop.review.cancel"), nativeT("desktop.review.scan")],
+      defaultId: 0,
+      cancelId: 0,
+    })
+    return response === 1 ? request : undefined
+  })
   handle("disklizard:get-home-path", () => app.getPath("home"))
 
   handle("disklizard:get-drives", async (event: IpcMainInvokeEvent) => {
@@ -660,6 +675,9 @@ export function registerIpcHandlers(deps: Deps) {
     diskDeleteAuthorizations.assertTrustedPath(event.sender.id, targetPath)
     const error = await shell.openPath(targetPath)
     if (error) throw new Error(error)
+  })
+  handle("disklizard:run-maintenance-command", async (_event: IpcMainInvokeEvent, request: unknown) => {
+    return runMaintenanceCommand(request)
   })
   handle("disklizard:open-trash", async () => {
     if (process.platform === "win32") {

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button"
-import { useEffect, useId, useState } from "react"
+import { useEffect, useId, useMemo, useState } from "react"
 import { Check, ChevronRight, TriangleAlert } from "lucide-react"
 import { formatBytes } from "./format"
 import {
@@ -9,7 +9,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 import type { DiskScanNode } from "./types"
-import { itemIdentity } from "./item-identity"
+import { distinguishingPathLabels, itemIdentity } from "./item-identity"
 import { VirtualRows } from "./DiskUtilityVirtualList"
 import { useLanguage, type DiskLanguageKey } from "./runtime"
 
@@ -43,6 +43,18 @@ export function CleanupResultsDialog(props: {
   const language = useLanguage()
   const [selectedPath, setSelectedPath] = useState<string | null>(null)
   const detailsId = useId()
+  const duplicateLocations = useMemo(() => {
+    const names = new Map<string, string[]>()
+    for (const { node } of props.outcomes) {
+      const name = itemIdentity(node).reviewTitle
+      const paths = names.get(name)
+      if (paths) paths.push(node.path)
+      else names.set(name, [node.path])
+    }
+    return distinguishingPathLabels(
+      [...names.values()].filter((paths) => paths.length > 1).flat()
+    )
+  }, [props.outcomes])
   useEffect(() => setSelectedPath(null), [props.open, props.outcomes])
   const moved = props.outcomes.filter((item) => item.status === "moved").length
   const failed = props.outcomes.length - moved
@@ -57,7 +69,7 @@ export function CleanupResultsDialog(props: {
       <DialogContent
         aria-labelledby="cleanup-results-title"
         showCloseButton={false}
-        className="flex max-h-[min(640px,calc(100dvh-48px))] w-full max-w-[520px] flex-col gap-0 overflow-hidden p-0 sm:max-w-[520px]"
+        className="flex max-h-[min(640px,calc(100dvh-48px))] w-full max-w-[580px] flex-col gap-0 overflow-hidden p-0 sm:max-w-[580px]"
       >
         <div className="px-6 pt-6 pb-5">
           <div className="flex items-start gap-3">
@@ -155,7 +167,10 @@ export function CleanupResultsDialog(props: {
                     }
                   >
                     <span className="flex items-center gap-1.5 text-[13px] font-medium text-text-strong">
-                      <span className="truncate">{identity.reviewTitle}</span>
+                      <span className="truncate">
+                        {duplicateLocations.get(item.node.path) ??
+                          identity.reviewTitle}
+                      </span>
                       <ChevronRight
                         className={
                           "size-3 shrink-0 text-text-weak " +
@@ -164,7 +179,14 @@ export function CleanupResultsDialog(props: {
                         aria-hidden
                       />
                     </span>
-                    <span className="block truncate text-[11.5px] text-text-weak">
+                    <span
+                      className="block truncate text-[12.5px] text-text-weak"
+                      title={
+                        item.status === "failed"
+                          ? language.t(reason)
+                          : undefined
+                      }
+                    >
                       {item.status === "moved"
                         ? language.t("disk.results.moved", {
                             trash: props.trashName,
@@ -207,7 +229,7 @@ export function CleanupResultsDialog(props: {
             <p className="text-[12px] font-medium text-text-strong">
               {language.t("disk.results.originalLocation")}
             </p>
-            <p className="mt-1 font-mono text-[11px] break-all text-text-weak select-text">
+            <p className="mt-1 font-mono text-[12px] break-all text-text-weak select-text">
               {selected.node.path}
             </p>
             {selected.error ? (

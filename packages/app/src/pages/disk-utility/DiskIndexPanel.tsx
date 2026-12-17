@@ -1,7 +1,7 @@
 import { FreeSpaceRow, ScanIssuesNotice } from "./ExplorerChrome"
 import { FolderContext } from "./FolderContext"
 import { StorageRow } from "./StorageRow"
-import { Icon } from "@/components/dl/icon"
+import { Search } from "lucide-react"
 import { ScrollView } from "@/components/dl/scroll-view"
 import { IndexEmpty } from "./DiskUtilityEmptyStates"
 import { DiskUtilitySearchTools } from "./DiskUtilitySearchTools"
@@ -72,7 +72,7 @@ export type DiskIndexPanelProps = {
   searchTriggerRef: RefObject<HTMLButtonElement | null>
   openSearch: () => void
   entries: ScanInvestigationEntry[]
-  entryRowHeight: (entry: { node: DiskScanNode }) => 46 | 36
+  entryRowHeight: (entry: { node: DiskScanNode }) => number
   scrollIndexIntoViewRef: RefObject<((index: number) => void) | undefined>
   listPageSizeRef: RefObject<() => number>
   DEFAULT_LIST_PAGE_SIZE: number
@@ -105,7 +105,6 @@ export type DiskIndexPanelProps = {
     node: DiskScanNode,
     index: number
   ) => void
-  setQuery: Dispatch<SetStateAction<string>>
   showVolumeCapacity: boolean
   physicalCloneAccountingWarning: string | undefined
   scanDrive: DiskDriveInfo | undefined
@@ -157,19 +156,18 @@ export function DiskIndexPanel({
   selectEntry,
   setFocusIdx,
   handleEntryKeyDown,
-  setQuery,
   showVolumeCapacity,
   physicalCloneAccountingWarning,
   scanDrive,
 }: DiskIndexPanelProps) {
   return (
-    <aside className="[container-type:inline-size] relative flex min-h-0 w-[clamp(300px,26vw,360px)] shrink-0 flex-col overflow-hidden border-l border-[var(--dl-separator)] bg-[var(--dl-sidebar)] max-[840px]:w-full max-[840px]:border-t max-[840px]:border-l-0">
+    <aside className="[container-type:inline-size] relative flex min-h-0 w-[clamp(300px,28vw,380px)] shrink-0 flex-col overflow-hidden border-l border-[var(--dl-separator)] bg-[var(--dl-sidebar)] max-[760px]:w-full max-[760px]:border-t max-[760px]:border-l-0">
       <div className="flex min-h-0 w-full flex-1 flex-col">
-        <div className="shrink-0 px-5 pt-5 pb-3">
+        <div className="shrink-0 px-4 pt-4 pb-3 max-[760px]:py-2">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <h2
-                className="line-clamp-2 text-[18px] leading-6 font-medium tracking-[-0.02em] [overflow-wrap:anywhere] text-text-strong"
+                className="line-clamp-2 text-[19px] leading-6 font-semibold tracking-[-0.02em] [overflow-wrap:anywhere] text-text-strong"
                 title={viewNode?.path}
               >
                 {query.trim()
@@ -189,14 +187,14 @@ export function DiskIndexPanel({
               </div>
             </div>
             {!query.trim() ? (
-              <p className="shrink-0 pt-0.5 text-[13px] leading-6 text-text-weak tabular-nums">
+              <p className="shrink-0 text-[15px] leading-6 font-medium text-text-strong tabular-nums">
                 {formatBytes(indexSize)}
               </p>
             ) : null}
           </div>
           {!!treeRoot?.scanIssues?.unreadableCount ||
           physicalCloneAccountingWarning ? (
-            <div className="mt-2 rounded-lg bg-[var(--dl-well)]">
+            <div className="mt-3 rounded-[10px] bg-[color-mix(in_oklab,var(--dl-warning)_10%,transparent)] max-[760px]:mt-1.5">
               <ScanIssuesNotice
                 unreadableCount={treeRoot?.scanIssues?.unreadableCount}
                 samplePaths={treeRoot?.scanIssues?.samplePaths}
@@ -211,7 +209,7 @@ export function DiskIndexPanel({
               />
             </div>
           ) : null}
-          <div className="mt-3">
+          <div className="mt-3 max-[760px]:mt-1.5">
             {searchVisible ? (
               <DiskUtilitySearchTools
                 compact
@@ -232,16 +230,16 @@ export function DiskIndexPanel({
               <button
                 ref={searchTriggerRef}
                 type="button"
-                className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-text-weaker transition-colors outline-none hover:bg-[var(--dl-well-strong)] hover:text-text-weak focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] pointer-coarse:h-11"
+                className="flex h-9 w-full items-center gap-2 rounded-[10px] border border-[var(--dl-separator)] bg-[var(--dl-panel)] px-2.5 text-left text-[13px] text-text-weak transition-colors outline-none hover:bg-[var(--dl-well-strong)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] pointer-coarse:h-11"
                 aria-label={language.t("disk.search.label")}
                 aria-expanded={false}
                 onClick={() => openSearch()}
               >
-                <Icon name="magnifying-glass" className="size-3.5" />
+                <Search className="size-4" strokeWidth={1.8} aria-hidden />
                 <span className="min-w-0 flex-1 truncate">
                   {language.t("disk.search.placeholder")}
                 </span>
-                <kbd className="font-sans text-[11px] text-text-weaker">
+                <kbd className="rounded-md bg-[var(--dl-well)] px-1.5 py-0.5 font-sans text-[12px] font-medium tracking-wide text-text-weak">
                   {platform.os === "macos" ? "⌘F" : "Ctrl F"}
                 </kbd>
               </button>
@@ -347,7 +345,10 @@ export function DiskIndexPanel({
                 query.trim() ? language.t("disk.search.clear") : undefined
               }
               kind={query.trim() ? "search" : "folder"}
-              onReset={() => setQuery("")}
+              onReset={() => {
+                updateQuery("")
+                openSearch()
+              }}
             />
           </ScrollView>
         )}

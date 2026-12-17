@@ -4,7 +4,7 @@ import { cn } from "cn"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
 
 const menuSurfaceClassName =
-  "rounded-xl border border-border bg-popover p-1 text-[13px] text-popover-foreground shadow-md outline-none"
+  "rounded-xl border border-border bg-popover p-1 text-[13px] text-popover-foreground shadow-[var(--dl-floating-shadow)] outline-none"
 
 const menuItemClassName =
   "group/dropdown-menu-item relative flex h-8 cursor-default items-center gap-2 rounded-md px-2.5 text-[13px] outline-hidden select-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:hover:bg-destructive/10 data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:hover:text-destructive data-[variant=destructive]:focus:text-destructive data-disabled:pointer-events-none data-disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"

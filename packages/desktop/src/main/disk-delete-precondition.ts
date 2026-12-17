@@ -5,7 +5,7 @@ import {
   DEVELOPER_ARTIFACT_EVIDENCE_NAMES,
   classifyDeveloperArtifact,
   developerProjectMarkers,
-} from "@disklizard/core"
+} from "@disklizard/core/developer-artifacts"
 import type {
   DeveloperArtifact,
   DeveloperArtifactDirectoryIdentity,

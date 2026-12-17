@@ -31,6 +31,11 @@ export function desktopNativePluralCategories(locale: DesktopNativeLocale) {
 }
 
 export const DESKTOP_NATIVE_ENGLISH = {
+  "desktop.review.detail":
+    "Only still-eligible items will be selected. Nothing will move to Trash.",
+  "desktop.review.scan": "Scan and review",
+  "desktop.review.cancel": "Cancel",
+  "desktop.review.ask": "Scan this folder for a DiskLizard review?",
   "desktop.menu.app": "DiskLizard",
   "desktop.menu.file": "File",
   "desktop.menu.edit": "Edit",

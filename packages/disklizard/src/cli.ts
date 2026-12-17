@@ -1,3 +1,4 @@
+import { isAgentCommand } from "./agent-contract"
 import { homedir } from "node:os"
 import { scanPathWithBackend, type ScanBackendResult } from "./backend"
 import { formatBytes } from "./format"
@@ -35,7 +36,8 @@ export function parseDiskLizardCliArgs(args: string[]): DiskLizardCliOptions | "
     }
     if (arg === "--max-depth") {
       const value = Number(args[++index])
-      if (!Number.isInteger(value) || value < 0 || value > 64) throw new Error("--max-depth must be an integer from 0 to 64")
+      if (!Number.isInteger(value) || value < 0 || value > 64)
+        throw new Error("--max-depth must be an integer from 0 to 64")
       maxDepth = value
       continue
     }
@@ -55,6 +57,16 @@ Usage:
   disklizard [path] --summary               Print a concise, read-only scan summary
   disklizard [path] --json                  Print the scan tree as JSON for agents/scripts
 
+Agent commands (compact JSON by default):
+  disklizard overview|largest PATH [--limit N] [--min-size BYTES] [--fields path,bytes]
+  disklizard artifacts|cleanup-plan|explain PATH
+  disklizard snapshot PATH > before.json
+  disklizard diff before.json after.json
+  disklizard open-review PATH [--limit N]   Request desktop review via DISKLIZARD_DESKTOP
+  disklizard docs [cli|mcp|agents]          Read integration guidance
+  disklizard capabilities                   List commands and fields
+  disklizard mcp --root DIRECTORY          Local stdio server
+
 Options:
   --max-depth <0-64>  Materialized tree depth (default: 10)
   --logical           Report apparent file size instead of physical allocation
@@ -68,6 +80,8 @@ the move.`
 }
 
 export async function runDiskLizardCli(args: string[], write = console.log): Promise<void> {
+  if (args.includes("--help") || args.includes("-h")) return write(diskLizardCliHelp())
+  if (isAgentCommand(args[0])) return (await import("./agent-cli")).agentCli(args, write)
   const options = parseDiskLizardCliArgs(args)
   if (options === "help") return write(diskLizardCliHelp())
   if (options.format === "tui") return runDiskLizardTui(options)
@@ -93,12 +107,22 @@ export function formatDiskLizardJson(result: ScanBackendResult) {
   }
 }
 
-export function formatDiskLizardSummary(root: DiskNode, sizeMode: "physical" | "logical", result?: Pick<ScanBackendResult, "backend" | "evidence">) {
+export function formatDiskLizardSummary(
+  root: DiskNode,
+  sizeMode: "physical" | "logical",
+  result?: Pick<ScanBackendResult, "backend" | "evidence">
+) {
   const size = sizeMode === "logical" ? (root.logicalSize ?? root.size) : root.size
   const lines = [`${root.path}`, `${formatBytes(size)} ${sizeMode === "logical" ? "apparent" : "allocated"} storage`]
   if (result) lines.push(`backend ${result.backend} · evidence ${result.evidence}`)
-  lines.push(...root.children.slice(0, 12).map((node) => `  ${formatBytes(sizeMode === "logical" ? (node.logicalSize ?? node.size) : node.size)}  ${node.name}`))
-  if (root.scanIssues?.unreadableCount) lines.push(`  ${root.scanIssues.unreadableCount} unreadable locations (scan is partial)`)
+  lines.push(
+    ...root.children
+      .slice(0, 12)
+      .map(
+        (node) => `  ${formatBytes(sizeMode === "logical" ? (node.logicalSize ?? node.size) : node.size)}  ${node.name}`
+      )
+  )
+  if (root.scanIssues?.unreadableCount)
+    lines.push(`  ${root.scanIssues.unreadableCount} unreadable locations (scan is partial)`)
   return lines.join("\n")
 }
-

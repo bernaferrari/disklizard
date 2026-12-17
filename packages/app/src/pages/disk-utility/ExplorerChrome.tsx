@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react"
 import {
+  ChevronRight,
   History,
   ChartPie,
   LayoutGrid,
@@ -24,9 +25,9 @@ import type { BaselineComparison } from "./scan-baseline"
  */
 
 export const segmentedTrack =
-  "inline-flex h-8 shrink-0 items-center gap-0.5 pointer-coarse:h-11"
+  "inline-flex h-9 shrink-0 items-center gap-0.5 rounded-[10px] bg-[var(--dl-well)] p-0.5 pointer-coarse:h-12"
 export const segmentedItem =
-  "inline-flex h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-text-weak outline-none transition-[background-color,color] duration-150 hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] aria-pressed:bg-[var(--dl-well-strong)] aria-pressed:text-text-strong"
+  "inline-flex h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-text-weak outline-none transition-[background-color,color] duration-150 hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] aria-pressed:bg-[var(--dl-raised)] aria-pressed:shadow-[0_1px_3px_rgb(0_0_0/0.12)] aria-pressed:text-text-strong"
 
 export function WorkspaceSwitch(props: {
   value: "explore" | "cleanup"
@@ -103,7 +104,7 @@ export function ViewSwitch(props: {
 }
 
 const popoverSurface =
-  "w-[380px] gap-0 rounded-xl border-0 bg-[var(--dl-popover)] p-0 text-text-base shadow-[0_0_0_0.5px_rgb(255_255_255/0.08),0_0_0_1px_rgb(0_0_0/0.3),0_18px_48px_rgb(0_0_0/0.35)]"
+  "w-[min(400px,calc(100vw-32px))] max-h-[var(--available-height)] gap-0 overflow-y-auto rounded-2xl border-[var(--dl-separator)] bg-[var(--dl-popover)] p-0 text-text-base shadow-[var(--dl-floating-shadow)]"
 
 export const toolbarIconButton =
   "relative grid size-8 shrink-0 place-items-center rounded-lg text-text-weak outline-none transition-colors duration-150 hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] data-[popup-open]:bg-[var(--dl-well)] data-[popup-open]:text-text-strong"
@@ -177,7 +178,7 @@ export function ScanIssuesNotice(props: {
   const samples = (props.samplePaths ?? []).slice(0, 6)
   return (
     <Popover>
-      <PopoverTrigger className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-[13px] text-text-strong transition-colors outline-none hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] data-[popup-open]:bg-[var(--dl-well)]">
+      <PopoverTrigger className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-[10px] px-2.5 text-left text-[13px] text-text-strong transition-colors outline-none hover:bg-[var(--dl-well)] hover:text-text-strong focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)] data-[popup-open]:bg-[var(--dl-well)]">
         {unreadable ? (
           <TriangleAlert
             className="size-3.5 shrink-0 text-[var(--dl-warning)]"
@@ -196,9 +197,10 @@ export function ScanIssuesNotice(props: {
             ? language.plural("disk.ui.unreadable", unreadable)
             : language.t("disk.ui.accountingTitle")}
         </span>
-        <span className="ml-auto text-base text-text-weak" aria-hidden>
-          ›
-        </span>
+        <ChevronRight
+          className="ml-auto size-3.5 shrink-0 text-text-weak"
+          aria-hidden
+        />
       </PopoverTrigger>
       <PopoverContent
         side="bottom"
@@ -209,24 +211,24 @@ export function ScanIssuesNotice(props: {
         <div className="px-4 pt-4 pb-3">
           {unreadable ? (
             <>
-              <p className="text-[13px] font-semibold text-text-strong">
+              <p className="text-[15px] font-semibold tracking-[-0.01em] text-text-strong">
                 {language.t("disk.ui.issuesTitle")}
               </p>
-              <p className="mt-1 text-[12px] leading-relaxed text-text-weak">
+              <p className="mt-1 text-[13px] leading-relaxed text-text-weak">
                 {props.guidance} {language.t("disk.ui.issuesTotals")}
               </p>
-              <ul className="mt-3 space-y-0.5 rounded-lg bg-[var(--dl-well)] px-3 py-2">
+              <ul className="mt-3 space-y-1.5 rounded-xl bg-[var(--dl-well)] px-3 py-3">
                 {samples.map((path) => (
                   <li
                     key={path}
-                    className="truncate font-mono text-[11px] leading-5 text-text-weak"
+                    className="text-[12.5px] leading-5 [overflow-wrap:anywhere] text-text-base select-text"
                     title={path}
                   >
                     {path}
                   </li>
                 ))}
                 {unreadable > samples.length ? (
-                  <li className="text-[11px] leading-5 text-text-weaker">
+                  <li className="text-[12px] leading-5 text-text-weaker">
                     {language.t("disk.ui.issuesMore", {
                       count: (unreadable - samples.length).toLocaleString(),
                     })}
@@ -237,10 +239,10 @@ export function ScanIssuesNotice(props: {
           ) : null}
           {props.accountingWarning ? (
             <div className={unreadable ? "mt-4" : undefined}>
-              <p className="text-[13px] font-semibold text-text-strong">
+              <p className="text-[15px] font-semibold tracking-[-0.01em] text-text-strong">
                 {language.t("disk.ui.accountingTitle")}
               </p>
-              <p className="mt-1 text-[12px] leading-relaxed text-text-weak">
+              <p className="mt-1 text-[13px] leading-relaxed text-text-weak">
                 {props.accountingWarning}
               </p>
             </div>
@@ -283,7 +285,7 @@ export function FreeSpaceRow(props: { drive: DiskDriveInfo }) {
       : undefined
   return (
     <div
-      className="flex h-8 items-center gap-3 px-3 text-[13px] text-text-weak"
+      className="flex h-8 items-center gap-2.5 px-2 text-[13px] text-text-weak"
       title={
         available
           ? language.t("disk.drive.availableDetails", {
@@ -294,7 +296,7 @@ export function FreeSpaceRow(props: { drive: DiskDriveInfo }) {
       }
     >
       <span
-        className="size-2.5 shrink-0 rounded-full border border-text-weaker"
+        className="mx-1 size-2.5 shrink-0 rounded-full border border-text-weaker"
         aria-hidden
       />
       <span className="min-w-0 flex-1 truncate">

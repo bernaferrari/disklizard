@@ -88,7 +88,7 @@ export function StorageDiagnostics(props: {
         return (
           <li
             key={location.path}
-            className="flex items-center gap-4 rounded-2xl bg-[var(--dl-well)] px-5 py-3.5 shadow-[inset_0_0_0_0.5px_var(--dl-separator)]"
+            className="flex items-center gap-4 rounded-xl bg-[var(--dl-panel)] px-5 py-3.5 shadow-[inset_0_0_0_0.5px_var(--dl-separator)]"
           >
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--dl-well-strong)] text-text-weak">
               <StorageIcon aria-hidden className="size-5" strokeWidth={1.6} />
@@ -106,7 +106,7 @@ export function StorageDiagnostics(props: {
             </div>
             <button
               type="button"
-              className="inline-flex h-9 min-w-[88px] items-center justify-center rounded-full bg-[var(--dl-well-strong)] px-5 text-[13px] font-semibold text-text-strong transition-[filter] outline-none hover:brightness-125 focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
+              className="inline-flex h-9 min-w-[88px] items-center justify-center rounded-lg bg-[var(--dl-well-strong)] px-5 text-[13px] font-semibold text-text-strong transition-[filter] outline-none hover:brightness-125 focus-visible:ring-2 focus-visible:ring-[var(--dl-focus)]"
               onClick={() => props.onActivate(location)}
               aria-label={
                 canView

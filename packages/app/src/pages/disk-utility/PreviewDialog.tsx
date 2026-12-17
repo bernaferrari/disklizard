@@ -1,6 +1,7 @@
 import { Button } from "@/components/dl/button"
 import { Icon } from "@/components/dl/icon"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
 import { useRef } from "react"
 import {
   File,
@@ -105,7 +106,7 @@ export function PreviewDialog(props: {
             ) : null}
           </div>
           <pre
-            className="min-h-0 flex-1 overflow-auto p-4 font-mono text-[12px] leading-[1.65] text-text-base outline-none selection:bg-[oklch(0.72_0.12_176/0.24)] sm:p-5"
+            className="min-h-0 flex-1 overflow-auto p-4 font-mono text-[13px] leading-[1.65] text-text-base outline-none selection:bg-[oklch(0.72_0.12_176/0.24)] sm:p-5"
             tabIndex={0}
             aria-label={language.t("disk.preview.textLabel", {
               name: props.node.name,
@@ -128,12 +129,12 @@ export function PreviewDialog(props: {
     }
     const copy = unsupportedCopy(preview)
     return (
-      <div className="grid size-full place-items-center p-8 text-center">
+      <div className="grid size-full place-items-center overflow-auto p-6 text-center">
         <div className="max-w-sm">
-          <span className="mx-auto grid size-12 place-items-center rounded-full bg-surface-raised-base text-text-weak">
+          <span className="mx-auto grid size-12 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--dl-accent)_13%,transparent)] text-[var(--dl-accent)]">
             <Icon name="open-file" className="size-4.5" />
           </span>
-          <h3 className="text-14-semibold mt-4 text-text-strong">
+          <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.015em] text-text-strong">
             {copy.title}
           </h3>
           <p className="text-13-regular mt-2 leading-relaxed text-text-weak">
@@ -169,30 +170,69 @@ export function PreviewDialog(props: {
             props.onNext()
           }
         }}
-        className="flex h-[min(760px,calc(100dvh-24px))] w-[calc(100%-24px)] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:h-[min(760px,calc(100dvh-48px))] sm:w-[calc(100%-48px)] sm:max-w-5xl"
+        className={cn(
+          "flex w-[calc(100%-32px)] flex-col gap-0 overflow-hidden p-0 sm:w-[calc(100%-48px)]",
+          props.error || loadedPreview?.kind === "unsupported"
+            ? "h-[min(420px,calc(100dvh-48px))] max-w-3xl sm:max-w-3xl"
+            : props.node.isDir
+              ? "max-h-[calc(100dvh-48px)] max-w-[736px] sm:max-w-[736px]"
+              : "h-[min(760px,calc(100dvh-48px))] max-w-5xl sm:max-w-5xl"
+        )}
       >
-        <header className="flex shrink-0 items-start gap-3 border-b border-[var(--dl-separator)] px-4 py-3.5 sm:px-5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--dl-well)] text-text-weak">
-            <HeaderIcon className="size-4" strokeWidth={1.75} aria-hidden />
+        <header className="flex shrink-0 items-center gap-3 border-b border-[var(--dl-separator)] px-4 py-3.5 sm:px-5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--dl-accent)_13%,transparent)] text-[var(--dl-accent)]">
+            <HeaderIcon className="size-5" strokeWidth={1.75} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-medium text-text-weak">
-              {language.t("disk.preview.heading")}
-            </p>
+            <p className="sr-only">{language.t("disk.preview.heading")}</p>
             <h2
               id="preview-title"
-              className="mt-0.5 truncate text-[16px] font-semibold tracking-[-0.015em] text-text-strong"
+              className="truncate text-[17px] font-semibold tracking-[-0.015em] text-text-strong"
             >
               {itemIdentity(props.node).reviewTitle}
             </h2>
             <p
               id="preview-description"
-              className="mt-0.5 truncate text-[12px] text-text-weak"
+              className="mt-0.5 truncate text-[13px] text-text-weak select-text"
               title={props.node.path}
             >
               {props.node.path}
             </p>
           </div>
+          {!props.node.isDir && props.total > 1 ? (
+            <div
+              className="flex shrink-0 items-center gap-0.5 rounded-[10px] bg-[var(--dl-well)] p-0.5"
+              role="group"
+              aria-label={language.t("disk.preview.navigation")}
+            >
+              <Button
+                className="min-h-8 min-w-8 rounded-lg"
+                size="small"
+                variant="ghost"
+                icon="chevron-left"
+                disabled={!props.onPrevious}
+                onClick={props.onPrevious}
+                aria-label={language.t("disk.preview.previous")}
+                title={language.t("disk.preview.previous")}
+              />
+              <span className="text-13-regular min-w-12 text-center text-text-base tabular-nums">
+                {language.t("disk.preview.position", {
+                  current: props.position,
+                  total: props.total,
+                })}
+              </span>
+              <Button
+                className="min-h-8 min-w-8 rounded-lg"
+                size="small"
+                variant="ghost"
+                icon="chevron-right"
+                disabled={!props.onNext}
+                onClick={props.onNext}
+                aria-label={language.t("disk.preview.next")}
+                title={language.t("disk.preview.next")}
+              />
+            </div>
+          ) : null}
           <Button
             className="min-h-9 min-w-9"
             size="small"
@@ -203,7 +243,14 @@ export function PreviewDialog(props: {
           />
         </header>
 
-        <main className="relative min-h-0 flex-1 overflow-hidden bg-[color-mix(in_oklch,var(--background-base)_60%,var(--dl-popover))]">
+        <main
+          className={cn(
+            "relative min-h-0 bg-[color-mix(in_oklch,var(--background-base)_60%,var(--dl-popover))]",
+            props.node.isDir && !props.error
+              ? "flex-auto overflow-y-auto"
+              : "flex-1 overflow-hidden"
+          )}
+        >
           {props.loading ? (
             <div
               className="grid size-full place-items-center"
@@ -221,14 +268,14 @@ export function PreviewDialog(props: {
 
           {!props.loading && props.error ? (
             <div
-              className="grid size-full place-items-center p-8 text-center"
+              className="grid size-full place-items-center overflow-auto p-6 text-center"
               role="alert"
             >
               <div className="max-w-sm">
                 <span className="mx-auto grid size-12 place-items-center rounded-full bg-[color-mix(in_oklch,var(--dl-danger)_14%,transparent)] text-[var(--dl-danger)]">
                   <Icon name="warning" className="size-4.5" />
                 </span>
-                <h3 className="text-14-semibold mt-4 text-text-strong">
+                <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.015em] text-text-strong">
                   {language.t("disk.preview.readError")}
                 </h3>
                 <p className="text-13-regular mt-2 leading-relaxed text-text-weak">
@@ -239,11 +286,11 @@ export function PreviewDialog(props: {
           ) : null}
 
           {!props.loading && !props.error && props.node.isDir ? (
-            <div className="flex size-full min-h-0 flex-col overflow-auto p-5 sm:p-8">
+            <div className="p-5 sm:p-6">
               <div className="mx-auto w-full max-w-2xl">
                 <div className="flex items-start">
                   <div className="min-w-0">
-                    <h3 className="text-14-semibold text-text-strong">
+                    <h3 className="text-[16px] font-semibold tracking-[-0.015em] text-text-strong">
                       {language.t("disk.preview.folderSummary")}
                     </h3>
                     <p className="text-13-regular mt-1 leading-relaxed text-text-weak">
@@ -256,7 +303,7 @@ export function PreviewDialog(props: {
                         size: formatBytes(props.node.size),
                       })}
                     </p>
-                    <p className="text-13-regular mt-2 leading-relaxed text-text-weaker">
+                    <p className="text-13-regular mt-2 leading-relaxed text-text-weak">
                       {language.t("disk.preview.folderBody")}
                     </p>
                   </div>
@@ -267,20 +314,13 @@ export function PreviewDialog(props: {
                     className="mt-6"
                     aria-labelledby="preview-largest-items"
                   >
-                    <div className="flex items-center justify-between gap-4">
-                      <h3
-                        id="preview-largest-items"
-                        className="text-[13px] font-medium text-text-weak"
-                      >
-                        {language.t("disk.preview.largest")}
-                      </h3>
-                      <span className="text-13-regular text-text-weaker tabular-nums">
-                        {language.t("disk.preview.total", {
-                          count: formatBytes(props.node.size),
-                        })}
-                      </span>
-                    </div>
-                    <ul className="mt-2 divide-y divide-border-weaker-base border-y border-[var(--dl-separator)]">
+                    <h3
+                      id="preview-largest-items"
+                      className="text-[13px] font-medium text-text-weak"
+                    >
+                      {language.t("disk.preview.largest")}
+                    </h3>
+                    <ul className="mt-2 divide-y divide-[var(--dl-separator)] rounded-2xl border border-[var(--dl-separator)] bg-[var(--dl-panel)] px-4">
                       {largest.map((child) => (
                         <li
                           key={child.path}
@@ -288,13 +328,13 @@ export function PreviewDialog(props: {
                         >
                           {child.isDir ? (
                             <Folder
-                              className="size-4 shrink-0 text-text-weak"
+                              className="size-4 shrink-0 text-[var(--dl-accent)]"
                               strokeWidth={1.75}
                               aria-hidden
                             />
                           ) : (
                             <File
-                              className="size-4 shrink-0 text-text-weak"
+                              className="size-4 shrink-0 text-[var(--dl-accent)]"
                               strokeWidth={1.75}
                               aria-hidden
                             />
@@ -305,7 +345,20 @@ export function PreviewDialog(props: {
                           >
                             {child.name}
                           </span>
-                          <span className="shrink-0 text-[13px] text-text-weak tabular-nums">
+                          {props.node.size > 0 && (
+                            <span
+                              className="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-[var(--dl-well-strong)] max-sm:hidden"
+                              aria-hidden
+                            >
+                              <span
+                                className="block h-full rounded-full bg-[var(--dl-accent)]"
+                                style={{
+                                  width: `${Math.min(100, (100 * child.size) / props.node.size)}%`,
+                                }}
+                              />
+                            </span>
+                          )}
+                          <span className="w-20 shrink-0 text-right text-[13px] font-medium text-text-strong tabular-nums">
                             {formatBytes(child.size)}
                           </span>
                         </li>
@@ -320,46 +373,12 @@ export function PreviewDialog(props: {
           {loadedPreview ? renderLoadedPreview(loadedPreview) : null}
         </main>
 
-        <footer className="flex shrink-0 flex-wrap items-center gap-3 border-t border-[var(--dl-separator)] bg-surface-raised-strong px-4 py-3 sm:px-5">
-          {!props.node.isDir ? (
-            <div
-              className="flex shrink-0 items-center gap-1"
-              role="group"
-              aria-label={language.t("disk.preview.navigation")}
-            >
-              <Button
-                className="min-h-9 min-w-9"
-                size="small"
-                variant="ghost"
-                icon="chevron-left"
-                disabled={!props.onPrevious}
-                onClick={props.onPrevious}
-                aria-label={language.t("disk.preview.previous")}
-                title={language.t("disk.preview.previous")}
-              />
-              <span className="text-13-regular min-w-12 text-center text-text-weaker tabular-nums">
-                {language.t("disk.preview.position", {
-                  current: props.position,
-                  total: props.total,
-                })}
-              </span>
-              <Button
-                className="min-h-9 min-w-9"
-                size="small"
-                variant="ghost"
-                icon="chevron-right"
-                disabled={!props.onNext}
-                onClick={props.onNext}
-                aria-label={language.t("disk.preview.next")}
-                title={language.t("disk.preview.next")}
-              />
-            </div>
-          ) : null}
+        <footer className="flex shrink-0 flex-wrap items-center gap-3 border-t border-[var(--dl-separator)] bg-[var(--dl-popover)] px-4 py-3 sm:px-5">
           <div className="min-w-0 flex-1">
             <p className="text-13-semibold text-text-strong tabular-nums">
               {formatBytes(props.node.size)}
             </p>
-            <p className="text-13-regular mt-0.5 text-text-weaker">
+            <p className="text-13-regular mt-0.5 text-text-weak">
               {props.node.modifiedAt
                 ? language.t("disk.preview.changedLocal", {
                     changed: formatLastChanged(props.node.modifiedAt),
@@ -371,7 +390,7 @@ export function PreviewDialog(props: {
           <Button
             className="min-h-9 min-w-9"
             size="small"
-            variant="ghost"
+            variant="secondary"
             onClick={props.onReveal}
           >
             <FolderSearch className="size-3.5" strokeWidth={1.75} aria-hidden />
@@ -381,7 +400,7 @@ export function PreviewDialog(props: {
             <Button
               className="min-h-9 min-w-9"
               size="small"
-              variant="ghost"
+              variant="secondary"
               icon="eye"
               onClick={props.onSystemPreview}
             >

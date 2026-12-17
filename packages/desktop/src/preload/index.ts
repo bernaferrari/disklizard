@@ -10,11 +10,25 @@ const updaterHandler = (_: unknown, state: UpdaterState) => {
   updaterCallbacks.forEach((callback) => callback(state))
 }
 
+let reviewListener: ((request: { root: string; paths: string[] }) => void) | undefined
 const api: ElectronAPI = {
   disklizard: {
     getVolumeInfo: (path) => ipcRenderer.invoke("disklizard:volume-info", path),
     revealVolume: (path) => ipcRenderer.invoke("disklizard:reveal-volume", path),
     ejectVolume: (path) => ipcRenderer.invoke("disklizard:eject-volume", path),
+    onAgentReview: (cb) => {
+      const receive = async () => {
+        const request = await ipcRenderer.invoke("disklizard:take-review")
+        if (request) reviewListener?.(request)
+      }
+      reviewListener = cb
+      ipcRenderer.on("disklizard:review-ready", receive)
+      void receive()
+      return () => {
+        if (reviewListener === cb) reviewListener = undefined
+        ipcRenderer.removeListener("disklizard:review-ready", receive)
+      }
+    },
     getHomePath: () => ipcRenderer.invoke("disklizard:get-home-path"),
     getDrives: () => ipcRenderer.invoke("disklizard:get-drives"),
     onDriveFacts: (cb) => {
@@ -30,6 +44,7 @@ const api: ElectronAPI = {
     authorizeDeletePaths: (paths) => ipcRenderer.invoke("disklizard:authorize-delete-paths", paths),
     checkDeleteAccess: (path) => ipcRenderer.invoke("disklizard:check-delete-access", path),
     deletePath: (path, options) => ipcRenderer.invoke("disklizard:delete-path", path, options),
+    runMaintenanceCommand: (request) => ipcRenderer.invoke("disklizard:run-maintenance-command", request),
     previewPath: (path) => ipcRenderer.invoke("disklizard:preview-path", path),
     systemPreviewPath: (path) => ipcRenderer.invoke("disklizard:system-preview-path", path),
     openPath: (path) => ipcRenderer.invoke("disklizard:open-path", path),

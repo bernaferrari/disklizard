@@ -264,8 +264,8 @@ export function useDiskInvestigation({
       duplicateEntryNames.has(
         diskNodeDisplayName(entry.node).toLocaleLowerCase()
       )
-        ? 46
-        : 36,
+        ? 54
+        : 42,
     [query, duplicateEntryNames]
   )
   const indexSize = recentLens
